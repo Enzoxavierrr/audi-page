@@ -1,0 +1,11 @@
+node_modules/
+*.map
+.DS_Store
+.vercel/
+.env*
+.claude/
+# o modelo do carro fica fora do repositório público: aqui vai só o código
+modelo-original/
+*.glb
+*.gltf
+js/bancada.js

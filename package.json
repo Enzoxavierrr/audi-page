@@ -1,0 +1,25 @@
+{
+  "name": "audi-r26",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Landing page em 3D do Audi R26. Projeto de portfólio.",
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --minify --format=iife --target=chrome100,firefox100,safari15.4 --outfile=js/app.js",
+    "bancada": "esbuild src/bancada.js --bundle --format=iife --outfile=js/bancada.js --watch --servedir=. --serve=127.0.0.1:4326",
+    "inspecionar": "node scripts/inspecionar.mjs"
+  },
+  "dependencies": {
+    "gsap": "^3.15.1",
+    "lenis": "^1.3.32",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "esbuild": "^0.28.2",
+    "meshoptimizer": "^1.3.0",
+    "sharp": "^0.35.6"
+  }
+}
