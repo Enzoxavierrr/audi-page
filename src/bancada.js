@@ -1,46 +1,38 @@
 // Bancada: o carro sozinho numa página vazia, para conferir peças, materiais e movimento antes de montar as cenas.
-// ?m=arquivo.glb troca o modelo · ?v=frente escolhe a vista · ?so=nome isola uma peça · ?pecas abre a lista
+// ?v=frente escolhe a vista · ?asas abre as asas · ?cores pinta cada peça de uma cor
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { Stage } from './stage.js';
+import { applyLook } from './looks.js';
+import { loadCar } from './car.js';
 
-const $ = (s) => document.querySelector(s), q = new URLSearchParams(location.search);
-const canvas = $('#gl'), renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.toneMapping = THREE.NeutralToneMapping; renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-const scene = new THREE.Scene(); scene.background = new THREE.Color('#d9d6d1');
-const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.03).texture;
-const camera = new THREE.PerspectiveCamera(24, 1, 0.05, 100), orbit = new OrbitControls(camera, canvas); orbit.enableDamping = true;
-
-const VISTAS = { 'três quartos': [38, 14], frente: [0, 4], lado: [90, 3], costas: [180, 6], cima: [0, 89.5], baixo: [0, -89.5] };
-const caixa = new THREE.Box3(), C = new THREE.Vector3(), P = new THREE.Vector3();
-// afasta a câmera até a caixa do carro caber inteira na tela, em qualquer proporção
-function ver(nome) {
-  const [az, el] = VISTAS[nome].map((d) => (d * Math.PI) / 180), dir = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)); orbit.target.copy(C);
-  const cabe = (d) => { camera.position.copy(C).addScaledVector(dir, d); camera.lookAt(C); camera.updateMatrixWorld(); for (let i = 0; i < 8; i++) { P.set(i & 1 ? caixa.max.x : caixa.min.x, i & 2 ? caixa.max.y : caixa.min.y, i & 4 ? caixa.max.z : caixa.min.z).project(camera); if (P.z > 1 || Math.abs(P.x) > 0.9 || Math.abs(P.y) > 0.78) return false; } return true; };
-  let lo = 0.5, hi = 90; for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (cabe(m)) hi = m; else lo = m; } cabe(hi); orbit.update();
+const $ = (s) => document.querySelector(s), q = new URLSearchParams(location.search), canvas = $('#gl'), mix = (a, b, k) => a + (b - a) * k;
+const stage = new Stage(canvas), rig = stage.rig, VISTAS = { 'três quartos': [146, 12], frente: [180, 3], lado: [90, 2.5], costas: [24, 12], cima: [90, 89.4], cabine: [0, 17] };
+const alvo = { az: 146, el: 12, dist: 14, tx: 0, ty: 0.5, tz: 0, fov: 16, oy: 0 }, est = { asas: 0, asasA: 0, vel: 0, velA: 0, ang: 0 }, P = new THREE.Vector3(), caixa = new THREE.Box3(new THREE.Vector3(-0.96, 0, -2.68), new THREE.Vector3(0.96, 1.2, 2.68));
+let zoom = 1, ajuste = 14;
+// afasta a câmera até o carro caber inteiro no espaço livre entre o título e os botões, em qualquer proporção de tela
+function cabe() { const v = { ...rig }, h = innerHeight, topo = 56, base = ($('#vistas').offsetHeight || 44) + 28, livre = (h - topo - base) / h; alvo.oy = (topo - base) / h; Object.assign(rig, alvo, { lock: 0, ox: 0, oy: 0 }); let lo = 3, hi = 90; for (let i = 0; i < 22; i++) { const m = (lo + hi) / 2; rig.dist = m; stage.place(); let ok = true; for (let j = 0; j < 8 && ok; j++) { P.set(j & 1 ? caixa.max.x : caixa.min.x, j & 2 ? caixa.max.y : caixa.min.y, j & 4 ? caixa.max.z : caixa.min.z).project(stage.camera); ok = Math.abs(P.x) < 0.88 && Math.abs(P.y) < livre * 0.96; } if (ok) hi = m; else lo = m; } Object.assign(rig, v); return hi; }
+// na tela em pé, a vista de cima mostra o carro em pé
+function ver(nome, ja) {
+  [alvo.az, alvo.el] = VISTAS[nome]; if (nome === 'cima' && innerWidth < innerHeight) alvo.az = 0; Object.assign(alvo, nome === 'cabine' ? { ty: 0.69, tz: -0.42, fov: 58 } : { ty: 0.5, tz: 0, fov: 16 }); zoom = 1; ajuste = nome === 'cabine' ? 0.56 : cabe(); alvo.dist = ajuste; if (nome === 'cabine') alvo.oy = 0; document.body.dataset.v = nome; if (ja) Object.assign(rig, alvo);
   document.querySelectorAll('#vistas [data-v]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === nome));
 }
-const botao = (pai, html, fn, data = {}) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = html; Object.assign(b.dataset, data); b.onclick = () => fn(b); pai.append(b); return b; };
+const botao = (html, fn, data = {}) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = html; Object.assign(b.dataset, data); b.onclick = () => fn(b); $('#vistas').append(b); return b; }, liga = (nome, fn) => botao(nome, (b) => { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); fn(on); });
+const resize = () => { stage.resize(innerWidth, innerHeight); if (stage.ready && document.body.dataset.v !== 'cabine') { ajuste = cabe(); alvo.dist = ajuste * zoom; } };
+addEventListener('resize', resize);
 
-function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
-addEventListener('resize', resize); resize();
+loadCar().then((car) => {
+  stage.scene.add(car.root); Object.assign(rig, { fov: 16, lock: 0, ox: 0, oy: 0 }); applyLook('light', 'light', 0, stage, { x: 0, y: 0 }); stage.ambient.render(stage.renderer); stage.ready = true; resize();
+  let tris = 0; car.pecas.forEach((m) => (tris += (m.geometry.index.count / 3) * (m.name.startsWith('roda') ? 2 : 1))); $('#info').textContent = `${tris.toLocaleString('pt-BR')} triângulos na tela`;
+  Object.keys(VISTAS).forEach((v) => botao(v[0].toUpperCase() + v.slice(1), () => ver(v), { v }));
+  const asas = liga('Abrir asas', (on) => (est.asasA = +on)); liga('Girar rodas', (on) => (est.velA = on ? 9 : 0));
+  const cores = liga('Peças por cor', (on) => car.root.traverse((m) => { if (!m.isMesh) return; m.userData.orig ||= m.material; const h = car.pecas.findIndex((p) => p.name === m.name); m.material = on ? (m.userData.cor ||= new THREE.MeshBasicMaterial({ color: new THREE.Color().setHSL((h * 0.618) % 1, 0.6, 0.5), side: THREE.DoubleSide })) : m.userData.orig; }));
+  if (q.has('asas')) { asas.click(); est.asas = 1; } if (q.has('cores')) cores.click(); ver(VISTAS[q.get('v')] ? q.get('v') : 'três quartos', true);
 
-const arquivo = q.get('m') || 'assets/model/r26.glb';
-new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(arquivo).then(({ scene: carro }) => {
-  scene.add(carro); caixa.setFromObject(carro); const s = caixa.getSize(new THREE.Vector3()); caixa.getCenter(C);
-  const pecas = []; let tris = 0;
-  carro.traverse((o) => { if (!o.isMesh) return; const n = (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; tris += n; pecas.push({ o, n, nome: o.name || o.material.name || '?' }); });
-  $('#info').textContent = `${Math.round(tris).toLocaleString('pt-BR')} triângulos, ${pecas.length} peças, ${s.x.toFixed(2)} × ${s.y.toFixed(2)} × ${s.z.toFixed(2)} m`;
-  let so = null; const isolar = (nome) => { so = so === nome ? null : nome; pecas.forEach((p) => (p.o.visible = !so || p.nome === so)); document.querySelectorAll('#lista button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.p === so)); };
-  pecas.sort((a, b) => b.n - a.n).forEach((p) => { const b = botao($('#lista'), '', () => isolar(p.nome), { p: p.nome }); const nome = document.createElement('span'), n = document.createElement('i'); nome.textContent = p.nome; n.textContent = Math.round(p.n).toLocaleString('pt-BR'); b.append(nome, n); });
-  Object.keys(VISTAS).forEach((v) => botao($('#vistas'), v[0].toUpperCase() + v.slice(1), () => ver(v), { v }));
-  // cada peça de uma cor: mostra o que vem junto e o que vem separado
-  let mapa = false; const cores = new Map(); const separar = (b) => { mapa = !mapa; b.setAttribute('aria-pressed', mapa); pecas.forEach((p, i) => { if (!cores.has(p.o)) cores.set(p.o, [p.o.material, new THREE.MeshStandardMaterial({ color: new THREE.Color().setHSL((i * 0.618) % 1, 0.62, 0.52), roughness: 0.6, side: THREE.DoubleSide })]); p.o.material = cores.get(p.o)[+mapa]; }); };
-  const bs = botao($('#vistas'), 'Peças por cor', separar); if (q.has('cores')) separar(bs);
-  const bl = botao($('#vistas'), 'Lista', (b) => b.setAttribute('aria-pressed', $('#lista').classList.toggle('on'))); if (q.has('pecas')) bl.click();
-  if (q.get('so')) isolar(q.get('so'));
-  ver(VISTAS[q.get('v')] ? q.get('v') : 'três quartos'); window.bancada = { scene, carro, pecas, ver, isolar, camera, orbit, C };
-  renderer.setAnimationLoop(() => { orbit.update(); renderer.render(scene, camera); }); document.body.dataset.pronto = '';
-}).catch((e) => { console.error(e); $('#info').textContent = ''; const a = $('#aviso'); a.hidden = false; a.textContent = `Não consegui abrir ${arquivo}. O modelo não vai no repositório: veja o README.`; });
+  let px = 0, py = 0, pega = null; const dedos = new Map(); let abertura = 0;
+  canvas.onpointerdown = (e) => { canvas.setPointerCapture(e.pointerId); dedos.set(e.pointerId, e); pega = e.pointerId; px = e.clientX; py = e.clientY; };
+  canvas.onpointermove = (e) => { if (!dedos.has(e.pointerId)) return; dedos.set(e.pointerId, e); if (dedos.size === 2) { const [a, b] = [...dedos.values()], d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); if (abertura) zoom = Math.min(1.6, Math.max(0.2, (zoom * abertura) / d)); abertura = d; alvo.dist = ajuste * zoom; return; } if (e.pointerId !== pega) return; alvo.az -= (e.clientX - px) * 0.32; alvo.el = Math.min(89.4, Math.max(0.5, alvo.el + (e.clientY - py) * 0.22)); px = e.clientX; py = e.clientY; document.querySelectorAll('#vistas [data-v]').forEach((b) => b.setAttribute('aria-pressed', false)); };
+  canvas.onpointerup = canvas.onpointercancel = (e) => { dedos.delete(e.pointerId); abertura = 0; };
+  canvas.addEventListener('wheel', (e) => { e.preventDefault(); zoom = Math.min(1.6, Math.max(0.2, zoom * Math.exp(e.deltaY * 0.0011))); alvo.dist = ajuste * zoom; }, { passive: false });
+  let antes = performance.now(); const quadro = (t) => { const dt = Math.min(0.05, (t - antes) / 1000); antes = t; const k = 1 - Math.exp(-7 * dt); for (const n in alvo) rig[n] = mix(rig[n], alvo[n], k); est.asas = mix(est.asas, est.asasA, 1 - Math.exp(-6 * dt)); est.vel = mix(est.vel, est.velA, 1 - Math.exp(-2 * dt)); est.ang += est.vel * dt; car.asas(est.asas); car.gira(est.ang); stage.render(); requestAnimationFrame(quadro); }; requestAnimationFrame(quadro);
+  window.bancada = { stage, car, rig, alvo, est, ver, THREE }; document.body.dataset.pronto = '';
+}).catch((e) => { console.error(e); $('#info').textContent = ''; const a = $('#aviso'); a.hidden = false; a.textContent = 'Não consegui abrir o carro. O modelo não vai no repositório: baixe pelo link do README e rode "npm run preparar".'; });
