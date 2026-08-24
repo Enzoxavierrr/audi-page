@@ -7,13 +7,16 @@ import { studio } from './studio.js';
 export const VERMELHO = '#e64500', TITANIO = '#b3b0ac';
 const textura = (nome, cor = false) => { const t = new THREE.TextureLoader().load(`assets/model/${nome}.webp`); t.flipY = false; t.anisotropy = 8; if (cor) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = cor ? THREE.SRGBColorSpace : THREE.NoColorSpace; return t; };
 
-const PINTURA = 1, CARBONO = 2, PNEU = 3;
+const PINTURA = 1, CARBONO = 2, PNEU = 3, CRU = { value: 0 };
+// trama 2x2: x diz qual fio está por cima, y o relevo do fio. De longe, quando o fio fica menor que um pixel, vira um tom só
+const TRAMA = `vec2 trama(float n){ vec2 w=vec2(vLPos.x+vLPos.y*.35,vLPos.z*.8-vLPos.y)*n, c=floor(w), q=fract(w)-.5; float f=max(fwidth(w.x),fwidth(w.y)), s=step(2.,mod(c.x+c.y,4.)), p=s>.5?q.x:q.y; float k=smoothstep(.35,1.,f); return vec2(mix(s,.5,k),mix(1.-p*p*2.4,.8,k)); }`;
 const VERNIZ = {
-  key: 'verniz',
+  key: 'verniz', uniforms: { uCru: CRU }, pars: `uniform float uCru; ${TRAMA}`,
   color: `
     if(uKind==${PINTURA}&&!gl_FrontFacing) diffuseColor.rgb=vec3(.012);
+    float fio=0.; if(uKind==${PINTURA}&&uCru>0.){ vec2 t=trama(95.); fio=t.x-.5; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.0125,.0122,.012)*mix(.35,2.1,t.x)*t.y,uCru); }
     if(uKind==${CARBONO}){ vec2 w=vec2(vLPos.x+vLPos.y*.35,vLPos.z*.8-vLPos.y)*420.; float f=max(fwidth(w.x),fwidth(w.y)); float c=mod(floor(w.x)+floor(w.y),4.)<2.?1.55:.55; diffuseColor.rgb*=mix(c,1.05,smoothstep(.35,1.,f)); }`,
-  rough: `if(uKind==${PINTURA}&&!gl_FrontFacing){ roughnessFactor=.9; metalnessFactor=0.; }`,
+  rough: `if(uKind==${PINTURA}&&uCru>0.){ roughnessFactor=mix(roughnessFactor,.4-fio*.22,uCru); metalnessFactor=mix(metalnessFactor,.35,uCru); } if(uKind==${PINTURA}&&!gl_FrontFacing){ roughnessFactor=.9; metalnessFactor=0.; }`,
   after: `if(uKind==${PINTURA}&&!gl_FrontFacing) material.clearcoat=0.;`,
 };
 // pneu macio: em vez da marca do fornecedor, dois arcos vermelhos limpos, que também mostram a roda girando
@@ -49,8 +52,9 @@ function materiais() {
   return m;
 }
 
-export async function loadCar(url = 'assets/model/r26.glb') {
-  const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder); return new Car((await loader.loadAsync(url)).scene);
+// recebe o endereço ou o arquivo já baixado
+export async function loadCar(de = 'assets/model/r26.glb') {
+  const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder); return new Car((await (de instanceof ArrayBuffer ? loader.parseAsync(de, '') : loader.loadAsync(de))).scene);
 }
 
 // o arquivo guarda posições comprimidas: aqui voltam a metros, porque os shaders desenham a trama e a faixa pela posição
@@ -78,6 +82,8 @@ export class Car {
   }
   // k: 0 modo curva (asas fechadas, mais pressão), 1 modo reta (abertas, menos arrasto)
   asas(k) { this.asa = k; this.asaT.n.quaternion.setFromAxisAngle(this.asaT.eixo, k * 0.4); this.asasF.forEach((a) => a.n.quaternion.setFromAxisAngle(a.eixo, k * 0.2)); }
+  // 0 pintado, 1 em carbono cru: a tinta some e fica a trama
+  cru(k) { CRU.value = k; }
   gira(a) { this.angulo = a; this.rodas.forEach((r) => (r.gira.rotation.x = -a)); }
   esterca(a) { this.rodas.forEach((r) => { if (r.frente) r.cubo.rotation.y = a; }); this.volante.rotation.z = a * 6; }
 }
