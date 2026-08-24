@@ -1,4 +1,5 @@
 // Palco: renderer, câmera em coordenadas orbitais, chão com sombra e reflexo.
+// A tela pode mostrar dois mundos ao mesmo tempo, um de cada lado da linha: a mesma câmera e o mesmo carro, com outra luz e outro material.
 import * as THREE from 'three';
 import { U, Softbox, Ambient, TONE } from './studio.js';
 
@@ -27,7 +28,7 @@ export class Stage {
     };
     this.floor = { shadow: 0.9, reflect: 0.12, fade: 2.4, blur: 2.2, pool: 0, poolColor: new THREE.Color(1, 1, 1) };
     this.withReflections = reflections;
-    this.#buildFloor();
+    this.#buildFloor(); this.#buildMask();
     this.size = new THREE.Vector2();
   }
 
@@ -71,6 +72,19 @@ export class Stage {
     this.scene.add(this.mirror, this.shadow);
   }
 
+  // Tampa invisível: escreve só profundidade, bem na frente da câmera, sobre o lado que não está sendo desenhado. A placa descarta
+  // o que cai atrás dela antes de calcular a cor, então dois mundos custam quase o mesmo que um, e a borda sai suavizada como a do carro
+  #buildMask() {
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(12), 3).setUsage(THREE.DynamicDrawUsage)); g.setIndex([0, 1, 2, 2, 1, 3]);
+    this.mask = new THREE.Mesh(g, new THREE.ShaderMaterial({ colorWrite: false, depthFunc: THREE.AlwaysDepth, side: THREE.DoubleSide, vertexShader: 'void main(){ gl_Position=vec4(position.xy,-.999,1.); }', fragmentShader: 'void main(){ gl_FragColor=vec4(0.); }' }));
+    this.mask.frustumCulled = false; this.mask.renderOrder = -100; this.mask.visible = false; this.scene.add(this.mask);
+  }
+  // corte: { x, y } em px e { ang } em graus a partir da vertical · lado 1 cobre a direita, -1 a esquerda · flip: o reflexo é espelhado na horizontal
+  #cover({ x, y, ang }, lado, flip) {
+    const a = ang * D2R, R = this.w + this.h, dx = -Math.sin(a) * R, dy = Math.cos(a) * R, nx = Math.cos(a) * R * 2 * lado, ny = Math.sin(a) * R * 2 * lado, p = this.mask.geometry.attributes.position;
+    [[x - dx, y - dy], [x + dx, y + dy], [x - dx + nx, y - dy + ny], [x + dx + nx, y + dy + ny]].forEach(([X, Y], i) => p.setXY(i, ((X / this.w) * 2 - 1) * flip, 1 - (Y / this.h) * 2)); p.needsUpdate = true;
+  }
+
   // h: altura do canvas · view: altura da composição. No celular a barra do navegador encolhe durante o scroll;
   // a cena é composta para a menor altura e o canvas só revela mais dela embaixo, sem pulo
   resize(w, h, view = h, dpr = Math.min(devicePixelRatio || 1, this.maxDpr)) {
@@ -96,15 +110,12 @@ export class Stage {
     c.projectionMatrixInverse.copy(c.projectionMatrix).invert(); c.updateMatrixWorld();
   }
 
-  #reflect() {
-    const c = this.camera, v = this.vcam, n = V3a.set(0, 1, 0); const pos = V3b.setFromMatrixPosition(c.matrixWorld); if (pos.y < 0.03) return false;
+  #mirrorCamera() {
+    const c = this.camera, v = this.vcam, n = V3a.set(0, 1, 0); const pos = V3b.setFromMatrixPosition(c.matrixWorld);
     const rot = M4a.extractRotation(c.matrixWorld); const look = V3c.set(0, 0, -1).applyMatrix4(rot).add(pos);
     v.position.set(pos.x, -pos.y, pos.z); v.up.set(0, 1, 0).applyMatrix4(rot).reflect(n); v.lookAt(look.x, -look.y, look.z); v.updateMatrixWorld();
     v.projectionMatrix.copy(c.projectionMatrix); v.projectionMatrix.elements[8] *= -1; v.projectionMatrixInverse.copy(v.projectionMatrix).invert();
     this.mirrorM.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(v.projectionMatrix).multiply(v.matrixWorldInverse);
-    const r = this.renderer; this.mirror.visible = this.shadow.visible = false;
-    const hide = this.noReflect || []; const was = hide.map((o) => o.visible); hide.forEach((o) => (o.visible = false));
-    U.uRefl.value = this.floor.fade; r.setRenderTarget(this.rt); r.clear(); r.render(this.scene, v); r.setRenderTarget(null); U.uRefl.value = 0; this.mirror.visible = this.shadow.visible = true; hide.forEach((o, i) => (o.visible = was[i])); return true;
   }
 
   // Compila os programas aos poucos. Todos na fila de uma vez ocupam a placa inteira: o navegador fica sem vaga para desenhar
@@ -127,13 +138,24 @@ export class Stage {
     groups.forEach((l) => show(l, true)); was.forEach(([o, v]) => { o.visible = v; }); this.ready = true;
   }
 
-  render() {
-    Object.values(this.lights).forEach((l) => l.sync());
-    this.place(); const u = this.mirror.material.uniforms, f = this.floor; let ok = false;
-    if (this.withReflections && f.reflect > 0.004) ok = this.#reflect();
-    u.k.value = ok ? f.reflect : 0; u.b.value = f.blur; u.pool.value = f.pool; u.pc.value.copy(f.poolColor); u.c.value.copy(this.camera.position); this.mirror.visible = ok || f.pool > 0;
-    this.shadow.material.uniforms.k.value = f.shadow; this.renderer.render(this.scene, this.camera);
+  // mundos: um, ou dois divididos pelo corte (o primeiro à esquerda da linha). Cada um arruma luz, material e peças no próprio `antes`
+  render(mundos = UM, corte = null) {
+    this.place(); const r = this.renderer, f = this.floor, u = this.mirror.material.uniforms, hide = this.noReflect || []; let refl = false;
+    const arruma = (m) => { m.antes?.(); Object.values(this.lights).forEach((l) => l.sync()); };
+    const lados = (flip, cam, antes) => { r.clear(); mundos.forEach((m, i) => { arruma(m); antes(); this.mask.visible = mundos.length > 1; if (this.mask.visible) { if (i) r.clearDepth(); this.#cover(corte, i ? -1 : 1, flip); } r.render(this.scene, cam); }); };
+    r.autoClear = false;
+    if (this.withReflections && this.camera.position.y >= 0.03) for (const m of mundos) { arruma(m); refl ||= f.reflect > 0.004; }
+    if (refl) {
+      this.#mirrorCamera(); const was = hide.map((o) => o.visible); this.mirror.visible = this.shadow.visible = false; hide.forEach((o) => (o.visible = false));
+      r.setRenderTarget(this.rt); lados(-1, this.vcam, () => { U.uRefl.value = f.fade; }); r.setRenderTarget(null); U.uRefl.value = 0; this.shadow.visible = true; hide.forEach((o, i) => (o.visible = was[i]));
+    }
+    lados(1, this.camera, () => {
+      u.k.value = refl ? f.reflect : 0; u.b.value = f.blur; u.pool.value = f.pool; u.pc.value.copy(f.poolColor); u.c.value.copy(this.camera.position);
+      this.mirror.visible = u.k.value > 0 || f.pool > 0; this.shadow.material.uniforms.k.value = f.shadow;
+    });
+    this.mask.visible = false;
   }
 }
+const UM = [{}];
 const V3a = new THREE.Vector3(), V3b = new THREE.Vector3(), V3c = new THREE.Vector3(), M4a = new THREE.Matrix4();
 export { U };
