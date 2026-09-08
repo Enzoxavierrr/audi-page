@@ -5,8 +5,8 @@
   "type": "module",
   "description": "Landing page em 3D do Audi R26. Projeto de portfólio.",
   "scripts": {
+    "dev": "esbuild app=src/main.js bancada=src/bancada.js --bundle --format=iife --outdir=js --watch --servedir=. --serve=127.0.0.1:4326",
     "build": "esbuild src/main.js --bundle --minify --format=iife --target=chrome100,firefox100,safari15.4 --outfile=js/app.js",
-    "bancada": "esbuild src/bancada.js --bundle --format=iife --outfile=js/bancada.js --watch --servedir=. --serve=127.0.0.1:4326",
     "inspecionar": "node scripts/inspecionar.mjs",
     "preparar": "node scripts/preparar.mjs"
   },

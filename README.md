@@ -15,7 +15,7 @@ O arquivo do carro não vai neste repositório: aqui fica só o código. Para ro
 | Comando | Para que serve |
 | --- | --- |
 | `npm run preparar` | Separa asas, rodas e volante, tira os patrocinadores e comprime o carro. |
-| `npm run bancada` | Abre o carro sozinho em `http://localhost:4326/bancada.html`. |
+| `npm run dev` | Abre a página em `http://localhost:4326` e o carro sozinho em `/bancada.html`. |
 | `npm run inspecionar -- arquivo.glb` | Lista peças, materiais e texturas de um modelo. |
 
 ## Créditos
