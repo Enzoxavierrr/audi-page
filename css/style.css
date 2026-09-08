@@ -1,0 +1,74 @@
+/* Uma família só, Zalando Sans Expanded: larga e firme. Duas tintas e um vermelho, o da pintura do carro. */
+@font-face { font-family: Zalando; src: url('../assets/fonts/zalando-expanded.woff2') format('woff2'); font-weight: 200 900; font-display: block; }
+
+:root {
+  --titanio: #d9d6d1; --carbono: #0c0b0b; --osso: #ece8e2; --vermelho: #e64500;
+  --m: max(18px, 2.6vw, env(safe-area-inset-left), env(safe-area-inset-right)); --fs: 11vw;
+  --sai: cubic-bezier(.16, 1, .3, 1);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--carbono); color: var(--osso); -webkit-text-size-adjust: 100%; scrollbar-width: none; }
+html::-webkit-scrollbar { display: none; }
+body { margin: 0; font: 400 clamp(.9rem, .8rem + .32vw, 1.12rem)/1.42 Zalando, system-ui, sans-serif; -webkit-font-smoothing: antialiased; overflow-x: clip; }
+h1, p { margin: 0; font-size: inherit; font-weight: inherit; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.carregando { overflow: hidden; }
+
+/* camadas fixas, na altura maior da tela: a barra do navegador some e volta sem redimensionar nada */
+.mundo, .frente, #gl { position: fixed; inset: 0 0 auto; width: 100%; height: 100vh; height: 100lvh; }
+.mundo { z-index: 0; overflow: hidden; }
+#gl { z-index: 1; pointer-events: none; }
+.frente { z-index: 2; pointer-events: none; }
+.claro { color: var(--carbono); }
+.escuro { color: var(--osso); }
+.mundo.claro { background: linear-gradient(#dcd9d4 58%, #cdc9c3); }
+.mundo.escuro { background: radial-gradient(54vw 46vh at 62% 62%, #2c2825, #1a1716 48%, transparent) var(--carbono); }
+.em-pe .mundo.escuro { background: radial-gradient(74vw 48vh at 64% 50%, #2e2a27, #1b1816 52%, transparent) var(--carbono); }
+/* sem 3D: duas fotos do mesmo carro no mesmo lugar, e a linha continua cortando */
+.reserva { position: absolute; max-width: none; height: auto; -webkit-mask: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent), linear-gradient(transparent, #000 4%, #000 93%, transparent); -webkit-mask-composite: source-in; mask: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent), linear-gradient(transparent, #000 4%, #000 93%, transparent); mask-composite: intersect; }
+
+/* a frase gigante: o JS mede e pousa cada pedaço, em linha na tela larga e em arco no celular */
+.frase b { position: absolute; left: 0; top: 0; font-size: var(--fs); line-height: 1; font-weight: 800; letter-spacing: -.015em; white-space: nowrap; transform-origin: 0 0; -webkit-user-select: none; user-select: none; will-change: transform; }
+
+.marca { position: absolute; left: var(--m); top: 0; min-height: 56px; display: flex; align-items: center; font-weight: 600; letter-spacing: -.01em; }
+/* a legenda também é dividida: meia frase em cada canto */
+.dito { position: absolute; top: var(--dito, 80vh); width: min(15.5em, 50vw - var(--m) - 14px); text-wrap: balance; }
+.dito.a { left: var(--m); }
+.dito.b { right: var(--m); text-align: right; }
+
+section { position: relative; height: 100vh; height: 100svh; }
+#meio { cursor: ew-resize; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+main { position: relative; z-index: 3; }
+
+/* a linha ------------------------------------------------------------- */
+.linha { position: fixed; z-index: 12; left: 0; top: 0; width: 0; height: 0; pointer-events: none; will-change: transform; -webkit-user-select: none; user-select: none; }
+.fio { position: absolute; left: -1px; top: -75vh; width: 2px; height: 150vh; background: var(--vermelho); transform-origin: 50% 0; transform: scaleY(.14); /* recolhido acima da tela até a largada */ }
+.fio::after { content: ''; position: absolute; left: 2px; top: 0; width: 5vw; height: 100%; background: linear-gradient(90deg, rgb(230 69 0 / .16), rgb(230 69 0 / .04) 34%, transparent); }
+.pega { position: absolute; left: 0; top: var(--pega, 40vh); width: 0; height: 0; pointer-events: auto; cursor: ew-resize; outline: 0; transition: opacity .5s; touch-action: pan-y; }
+.pega > i { position: absolute; left: -4px; top: -23px; width: 8px; height: 46px; background: var(--vermelho); transition: transform .5s var(--sai); }
+.pega::before { content: ''; position: absolute; left: -34px; top: -34px; width: 68px; height: 68px; }
+.pega:hover > i, .pegando .pega > i { transform: scale(1.5, 1.18); }
+.pega:focus-visible > i { outline: 2px solid var(--vermelho); outline-offset: 5px; }
+.lado { position: absolute; top: 0; display: grid; font-weight: 500; line-height: 1; transform: translateY(-50%); white-space: nowrap; }
+.lado em { grid-area: 1 / 1; font-style: normal; transition: opacity .45s, transform .6s var(--sai); }
+.lado em + em { opacity: 0; }
+.esq { right: 20px; color: var(--carbono); text-align: right; } .dir { left: 20px; color: var(--osso); }
+.esq em + em { transform: translateX(14px); } .dir em + em { transform: translateX(-14px); }
+.lado { transition: opacity .3s; } .sem-esq .esq, .sem-dir .dir { opacity: 0; }
+.tocada .lado em { opacity: 0; } .tocada .esq em { transform: translateX(-14px); } .tocada .dir em { transform: translateX(14px); }
+.tocada .lado em + em { opacity: 1; transform: none; }
+.carregando .pega { opacity: 0; }
+
+/* carregamento --------------------------------------------------------- */
+.largada { position: fixed; z-index: 10; inset: 0 0 auto; height: 100vh; height: 100lvh; overflow: hidden; }
+.folha { position: absolute; top: 0; left: 0; width: 50%; height: 100%; background: var(--carbono); will-change: transform; }
+.folha + .folha { left: 50%; }
+.luzes { --d: clamp(38px, 6.2vw, 92px); position: absolute; left: 50%; top: 50vh; top: 50svh; display: flex; gap: calc(var(--d) * .42); transform: translate(-50%, -50%); }
+/* cada luz é um painel de pontos, como as do pórtico de largada */
+.luzes i { --p: calc(var(--d) / 11); position: relative; width: var(--d); height: var(--d); border-radius: 50%; background: radial-gradient(circle, #2a2624 34%, transparent 40%) calc(var(--p) / 2) calc(var(--p) / 2) / var(--p) var(--p); }
+.luzes i::before, .luzes i::after { content: ''; position: absolute; border-radius: 50%; opacity: 0; transition: opacity .16s linear; will-change: opacity; }
+.luzes i::before { inset: 0; background: radial-gradient(circle, #ff5a14 36%, rgb(230 69 0 / .5) 44%, rgb(230 69 0 / .3) 60%) calc(var(--p) / 2) calc(var(--p) / 2) / var(--p) var(--p); }
+.luzes i::after { inset: -85%; background: radial-gradient(circle closest-side, rgb(230 69 0 / .34) 30%, rgb(230 69 0 / .1) 58%, transparent); }
+.luzes .acesa::before, .luzes .acesa::after { opacity: 1; }
+.luzes.apagadas i::before, .luzes.apagadas i::after { opacity: 0; transition-duration: .07s; }
+.luzes.apagadas { opacity: 0; transition: opacity .35s .16s; }
