@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { studio } from './studio.js';
+import { pele, traco, quinas } from './raio.js';
 
 export const VERMELHO = '#e64500', TITANIO = '#b3b0ac';
 const textura = (nome, cor = false) => { const t = new THREE.TextureLoader().load(`assets/model/${nome}.webp`); t.flipY = false; t.anisotropy = 8; if (cor) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = cor ? THREE.SRGBColorSpace : THREE.NoColorSpace; return t; };
@@ -84,6 +85,15 @@ export class Car {
   asas(k) { this.asa = k; this.asaT.n.quaternion.setFromAxisAngle(this.asaT.eixo, k * 0.4); this.asasF.forEach((a) => a.n.quaternion.setFromAxisAngle(a.eixo, k * 0.2)); }
   // 0 pintado, 1 em carbono cru: a tinta some e fica a trama
   cru(k) { CRU.value = k; }
+  // prepara as linhas: as quinas saem de cada malha uma vez, e as rodas repetidas dividem as mesmas
+  async linhas(respira = async () => 0) {
+    const M = { pele: pele({ peso: 0.5, veu: 0.05 }), fundo: pele({ peso: 0.22, veu: 0.02 }), quina: traco({ peso: 0.42, largura: 1 }), fina: traco({ peso: 0.16, largura: 1 }) }, feitas = new Map(); this.raioM = M; this.vira = [];
+    // pintura e pneus desenham a forma; o miolo aparece mais fraco, e adesivo não tem volume para radiografar
+    const forte = new Set(['titanio', 'vermelho', 'preto', 'pneu']), some = /aneis|numero|botoes|volante$|tela|giros|leds|vidro|luz/, miudo = /aro|disco|peca|metal|cinto|volante/; const lista = []; this.root.traverse((o) => { if (o.isMesh) lista.push(o); });
+    let t0 = performance.now(); for (const o of lista) { if (performance.now() - t0 > 7) { await respira(); t0 = performance.now(); } const nome = o.name.split('-')[1], x = { o, solido: o.material, raio: some.test(nome) ? null : forte.has(nome) ? M.pele : M.fundo }; if (x.raio && !o.name.startsWith('volante')) { let g = feitas.get(o.geometry); if (!g) feitas.set(o.geometry, (g = quinas(o.geometry, miudo.test(nome) ? 50 : 36, miudo.test(nome) ? 0.16 : 0.09))); x.t = new THREE.Mesh(g, miudo.test(nome) ? M.fina : M.quina); x.t.frustumCulled = false; x.t.renderOrder = 5; x.t.visible = false; o.add(x.t); } this.vira.push(x); }
+  }
+  // liga e desliga o raio X no carro inteiro de uma vez
+  raio(on) { if (this.emRaio === on || !this.vira) return; this.emRaio = on; for (const { o, solido, raio, t } of this.vira) { if (raio) { o.material = on ? raio : solido; if (t) t.visible = on; } else o.material.visible = !on; } }
   gira(a) { this.angulo = a; this.rodas.forEach((r) => (r.gira.rotation.x = -a)); }
   esterca(a) { this.rodas.forEach((r) => { if (r.frente) r.cubo.rotation.y = a; }); this.volante.rotation.z = a * 6; }
 }
