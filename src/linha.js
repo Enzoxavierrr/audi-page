@@ -3,7 +3,7 @@ const D2R = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
 export class Linha {
   constructor({ el, pega, area, reduzido, solta }) {
-    Object.assign(this, { el, pega, area, reduzido }); this.x = this.alvo = 0.5; this.ang = 0; this.folga = 0; this.ativa = false; this.mexeu = false; this.aoSoltar = solta;
+    Object.assign(this, { el, pega, area, reduzido }); this.x = this.alvo = 0.5; this.ang = 0; this.folga = 0; this.guia = null; this.deitada = false; this.ativa = false; this.mexeu = false; this.aoSoltar = solta;
     this.escuros = document.querySelectorAll('.escuro'); this.claros = document.querySelectorAll('.claro'); this.ultimo = ''; this.#liga();
   }
 
@@ -20,18 +20,22 @@ export class Linha {
   vai(x) { this.alvo = clamp(x, 0.03, 0.97); const p = Math.round(this.alvo * 100); this.pega.setAttribute('aria-valuenow', p); this.pega.setAttribute('aria-valuetext', `${p}% titânio, ${100 - p}% carbono`); }
 
   medidas(w, h, ch) { this.w = w; this.h = h; this.ch = ch; this.ultimo = ''; this.rotulo = Math.max(...[...this.pega.querySelectorAll('em')].map((e) => e.offsetWidth)) + 30; }
-  // devolve se ainda está em movimento
+  // de pé, x é a posição na largura; deitada, na altura (0 em cima). Só troca com ela fora da tela, então ninguém vê o giro
+  deita(on) { if (on === this.deitada) return; this.deitada = on; this.x = on ? -0.04 : 1.04; this.ang = 0; this.ultimo = ''; }
+  get fora() { return this.deitada ? this.x < 0.001 : this.x > 0.999; }
+  // devolve se ainda está em movimento. `guia`: posição que a rolagem pede; sem ela, vale a de quem arrasta
   anda(dt) {
-    const antes = this.x; this.x += (this.alvo - this.x) * (this.reduzido ? 1 : 1 - Math.exp(-13 * dt)); if (Math.abs(this.alvo - this.x) < 0.0002) this.x = this.alvo;
+    const antes = this.x, alvo = this.guia ?? this.alvo; this.x += (alvo - this.x) * (this.reduzido ? 1 : 1 - Math.exp(-13 * dt)); if (Math.abs(alvo - this.x) < 0.0002) this.x = alvo;
     // ela tem peso: inclina para trás quando é puxada depressa
     const v = dt > 0 ? (this.x - antes) / dt : 0, inclina = this.reduzido ? 0 : clamp(v * 3.2, -5, 5); this.ang += (inclina - this.ang) * (1 - Math.exp(-9 * dt)); if (Math.abs(this.ang) < 0.004 && !inclina) this.ang = 0;
     return this.x !== antes || this.ang !== 0;
   }
-  get corte() { return { x: this.x * this.w, y: this.h / 2, ang: this.ang }; }
+  get corte() { return this.em(this.x); }
+  em(x, ang = this.ang) { return this.deitada ? { x: this.w / 2, y: x * this.h, ang: ang - 90 } : { x: x * this.w, y: this.h / 2, ang }; }
 
   desenha() {
-    const { x, y, ang } = this.corte, chave = x.toFixed(2) + ang.toFixed(3); if (chave === this.ultimo) return; this.ultimo = chave;
-    this.el.style.transform = `translate3d(${x.toFixed(2)}px,${y}px,0) rotate(${ang.toFixed(3)}deg)`;
+    const { x, y, ang } = this.corte, chave = x.toFixed(2) + y.toFixed(2) + ang.toFixed(3); if (chave === this.ultimo) return; this.ultimo = chave;
+    this.el.style.transform = `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0) rotate(${ang.toFixed(3)}deg)`;
     const perto = this.rotulo + this.folga; this.el.classList.toggle('sem-esq', x < perto); this.el.classList.toggle('sem-dir', this.w - x < perto); // perto da borda ou de uma legenda o rótulo não cabe
     const a = ang * D2R, R = this.w + this.ch, dx = -Math.sin(a) * R, dy = Math.cos(a) * R, lado = (s) => { const nx = Math.cos(a) * R * 2 * s, ny = Math.sin(a) * R * 2 * s; return `polygon(${[[x - dx, y - dy], [x + dx, y + dy], [x + dx + nx, y + dy + ny], [x - dx + nx, y - dy + ny]].map((p) => p.map((v) => v.toFixed(1) + 'px').join(' ')).join(',')})`; };
     const dir = lado(1), esq = lado(-1); this.escuros.forEach((e) => (e.style.clipPath = dir)); this.claros.forEach((e) => (e.style.clipPath = esq));

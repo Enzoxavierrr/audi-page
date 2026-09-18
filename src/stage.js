@@ -50,7 +50,7 @@ export class Stage {
     this.vcam = new THREE.PerspectiveCamera();
     this.mirrorM = new THREE.Matrix4();
     this.mirror = new THREE.Mesh(
-      new THREE.PlaneGeometry(16, 16).rotateX(-Math.PI / 2),
+      new THREE.PlaneGeometry(60, 60).rotateX(-Math.PI / 2),
       new THREE.ShaderMaterial({
         transparent: true, depthWrite: false, premultipliedAlpha: true, toneMapped: false,
         uniforms: { t: { value: this.rt.texture }, m: { value: this.mirrorM }, k: { value: 0 }, b: { value: 2 }, px: { value: new THREE.Vector2() }, pool: { value: 0 }, pc: { value: new THREE.Color() }, c: { value: new THREE.Vector3() } },
@@ -75,14 +75,15 @@ export class Stage {
   // Tampa invisível: escreve só profundidade, bem na frente da câmera, sobre o lado que não está sendo desenhado. A placa descarta
   // o que cai atrás dela antes de calcular a cor, então dois mundos custam quase o mesmo que um, e a borda sai suavizada como a do carro
   #buildMask() {
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(12), 3).setUsage(THREE.DynamicDrawUsage)); g.setIndex([0, 1, 2, 2, 1, 3]);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(24), 3).setUsage(THREE.DynamicDrawUsage)); g.setIndex([0, 1, 2, 2, 1, 3, 4, 5, 6, 6, 5, 7]);
     this.mask = new THREE.Mesh(g, new THREE.ShaderMaterial({ colorWrite: false, depthFunc: THREE.AlwaysDepth, side: THREE.DoubleSide, vertexShader: 'void main(){ gl_Position=vec4(position.xy,-.999,1.); }', fragmentShader: 'void main(){ gl_FragColor=vec4(0.); }' }));
     this.mask.frustumCulled = false; this.mask.renderOrder = -100; this.mask.visible = false; this.scene.add(this.mask);
   }
   // corte: { x, y } em px e { ang } em graus a partir da vertical · lado 1 cobre a direita, -1 a esquerda · flip: o reflexo é espelhado na horizontal
-  #cover({ x, y, ang }, lado, flip) {
-    const a = ang * D2R, R = this.w + this.h, dx = -Math.sin(a) * R, dy = Math.cos(a) * R, nx = Math.cos(a) * R * 2 * lado, ny = Math.sin(a) * R * 2 * lado, p = this.mask.geometry.attributes.position;
-    [[x - dx, y - dy], [x + dx, y + dy], [x - dx + nx, y - dy + ny], [x + dx + nx, y + dy + ny]].forEach(([X, Y], i) => p.setXY(i, ((X / this.w) * 2 - 1) * flip, 1 - (Y / this.h) * 2)); p.needsUpdate = true;
+  #cover(q, corte, lado, flip) {
+    const p = this.mask.geometry.attributes.position; if (!corte) { for (let i = 0; i < 4; i++) p.setXY(q * 4 + i, 9, 9); p.needsUpdate = true; return; }
+    const { x, y, ang } = corte, a = ang * D2R, R = this.w + this.h, dx = -Math.sin(a) * R, dy = Math.cos(a) * R, nx = Math.cos(a) * R * 2 * lado, ny = Math.sin(a) * R * 2 * lado;
+    [[x - dx, y - dy], [x + dx, y + dy], [x - dx + nx, y - dy + ny], [x + dx + nx, y + dy + ny]].forEach(([X, Y], i) => p.setXY(q * 4 + i, ((X / this.w) * 2 - 1) * flip, 1 - (Y / this.h) * 2)); p.needsUpdate = true;
   }
 
   // h: altura do canvas · view: altura da composição. No celular a barra do navegador encolhe durante o scroll;
@@ -138,19 +139,19 @@ export class Stage {
     groups.forEach((l) => show(l, true)); was.forEach(([o, v]) => { o.visible = v; }); this.ready = true;
   }
 
-  // mundos: um, ou dois divididos pelo corte (o primeiro à esquerda da linha). Cada um arruma luz, material e peças no próprio `antes`
-  render(mundos = UM, corte = null) {
+  // mundos: um ou mais, da esquerda para a direita, com um corte entre cada par. Cada um arruma luz, material e peças no próprio `antes`
+  render(mundos = UM, cortes = []) {
     this.place(); const r = this.renderer, f = this.floor, u = this.mirror.material.uniforms, hide = this.noReflect || []; let refl = false;
     const arruma = (m) => { m.antes?.(); Object.values(this.lights).forEach((l) => l.sync()); };
-    const lados = (flip, cam, antes) => { r.clear(); mundos.forEach((m, i) => { arruma(m); antes(); this.mask.visible = mundos.length > 1; if (this.mask.visible) { if (i) r.clearDepth(); this.#cover(corte, i ? -1 : 1, flip); } r.render(this.scene, cam); }); };
+    const lados = (flip, cam, antes) => { r.clear(); mundos.forEach((m, i) => { if (flip < 0 && m.semReflexo) return; arruma(m); antes(m); this.mask.visible = mundos.length > 1; if (this.mask.visible) { if (i) r.clearDepth(); this.#cover(0, cortes[i - 1], -1, flip); this.#cover(1, cortes[i], 1, flip); } r.render(this.scene, cam); }); };
     r.autoClear = false;
-    if (this.withReflections && this.camera.position.y >= 0.03) for (const m of mundos) { arruma(m); refl ||= f.reflect > 0.004; }
+    if (this.withReflections && this.camera.position.y >= 0.03) for (const m of mundos) { if (m.semReflexo) continue; arruma(m); refl ||= f.reflect > 0.004; }
     if (refl) {
       this.#mirrorCamera(); const was = hide.map((o) => o.visible); this.mirror.visible = this.shadow.visible = false; hide.forEach((o) => (o.visible = false));
       r.setRenderTarget(this.rt); lados(-1, this.vcam, () => { U.uRefl.value = f.fade; }); r.setRenderTarget(null); U.uRefl.value = 0; this.shadow.visible = true; hide.forEach((o, i) => (o.visible = was[i]));
     }
-    lados(1, this.camera, () => {
-      u.k.value = refl ? f.reflect : 0; u.b.value = f.blur; u.pool.value = f.pool; u.pc.value.copy(f.poolColor); u.c.value.copy(this.camera.position);
+    lados(1, this.camera, (m) => {
+      u.k.value = refl && !m.semReflexo ? f.reflect : 0; u.b.value = f.blur; u.pool.value = f.pool; u.pc.value.copy(f.poolColor); u.c.value.copy(this.camera.position);
       this.mirror.visible = u.k.value > 0 || f.pool > 0; this.shadow.material.uniforms.k.value = f.shadow;
     });
     this.mask.visible = false;
