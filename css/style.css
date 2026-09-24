@@ -10,7 +10,7 @@
 html { background: var(--carbono); color: var(--osso); -webkit-text-size-adjust: 100%; scrollbar-width: none; }
 html::-webkit-scrollbar { display: none; }
 body { margin: 0; font: 400 clamp(.9rem, .8rem + .32vw, 1.12rem)/1.42 Zalando, system-ui, sans-serif; -webkit-font-smoothing: antialiased; overflow-x: clip; }
-h1, p { margin: 0; font-size: inherit; font-weight: inherit; }
+h1, h2, p { margin: 0; font-size: inherit; font-weight: inherit; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .carregando { overflow: hidden; }
 
@@ -29,14 +29,57 @@ h1, p { margin: 0; font-size: inherit; font-weight: inherit; }
 
 /* a frase gigante: o JS mede e pousa cada pedaço, em linha na tela larga e em arco no celular */
 .frase b { position: absolute; left: 0; top: 0; font-size: var(--fs); line-height: 1; font-weight: 800; letter-spacing: -.015em; white-space: nowrap; transform-origin: 0 0; -webkit-user-select: none; user-select: none; will-change: transform; }
+/* cada palavra sai por dentro da própria caixa, para cima, quando a cena acaba */
+.frase b { overflow: hidden; overflow: clip; } .frase span { display: block; transition: transform .9s var(--sai); }
+.frase b:nth-child(2) span { transition-delay: .05s; } .frase b:nth-child(3) span { transition-delay: .1s; }
+body:not(.c-meio) .frase span { transform: translateY(-104%); }
 
 .marca { position: absolute; left: var(--m); top: 0; min-height: 56px; display: flex; align-items: center; font-weight: 600; letter-spacing: -.01em; }
 /* a legenda também é dividida: meia frase em cada canto */
 .dito { position: absolute; top: var(--dito, 80vh); width: min(15.5em, 50vw - var(--m) - 14px); text-wrap: balance; }
 .dito.a { left: var(--m); }
 .dito.b { right: var(--m); text-align: right; }
+.dito { transition: opacity .5s; } body:not(.c-meio) .dito { opacity: 0; transition-duration: .25s; }
+
+/* meio combustão, meio elétrico ---------------------------------------- */
+/* os números ficam atrás do carro, um em cada metade; o elétrico é só contorno até a força sair */
+.num { position: absolute; left: 0; top: 0; font-size: var(--fn, 16vw); line-height: 1; font-weight: 800; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; overflow: clip; -webkit-user-select: none; user-select: none; }
+.num > span { position: relative; display: block; transition: transform 1s var(--sai); } .num b { display: inline-block; font-weight: 800; }
+.num small { position: absolute; left: calc(100% + .1em); top: calc(var(--tn, .1) * 5.667em); font-size: .15em; font-weight: 600; letter-spacing: 0; } .num { padding-right: .4em; }
+.num > span { width: max-content; }
+.vazado { color: transparent; -webkit-text-stroke: max(1.5px, .011em) var(--osso); paint-order: stroke; }
+.cheio { position: absolute; left: 0; top: 0; color: var(--vermelho); clip-path: inset(calc(86% - var(--forca, 0) * 72%) 0 0 0); opacity: calc(var(--forca, 0) * 6); }
+body:not(.c-forca) .num > span { transform: translateY(104%); }
+.brilho { position: absolute; left: 0; top: 0; width: 100vw; height: 100vw; margin: -50vw 0 0 -50vw; background: radial-gradient(circle closest-side, rgb(230 69 0 / .5), rgb(230 69 0 / .16) 42%, transparent); opacity: calc(var(--forca, 0) * .8); will-change: opacity, transform; }
+.claro .brilho { opacity: calc(var(--forca, 0) * .55); }
+/* a frase encosta na linha dos dois lados e se lê como uma só */
+.par { position: absolute; top: 0; left: 0; font-size: var(--fp, 2rem); font-weight: 600; line-height: 1.25; letter-spacing: -.015em; white-space: nowrap; overflow: hidden; overflow: clip; }
+.par span { display: block; transition: transform .8s .12s var(--sai); } body:not(.c-botao) .par span { transform: translateY(110%); transition-delay: 0s; }
+.nota { position: absolute; top: var(--dito, 80vh); width: min(13em, 40vw); text-wrap: balance; transition: opacity .6s .3s; } .claro .nota { left: var(--m); } .escuro .nota { right: var(--m); text-align: right; }
+body:not(.c-forca) .nota { opacity: 0; transition: opacity .25s; }
+/* celular: a frase e as legendas descem numa coluna à esquerda do carro. Quem se lê primeiro é a metade de cima, então ela é que ganha a maiúscula */
+.em-pe .par { white-space: normal; width: min-content; line-height: 1.12; } .em-pe .escuro .par span::first-letter { text-transform: uppercase; } .em-pe .claro .par span::first-letter { text-transform: lowercase; }
+.em-pe .nota { top: 0; left: 0; right: auto; width: var(--col, 6em); text-align: left; text-wrap: wrap; font-size: .875rem; line-height: 1.3; }
+
+.carga { position: fixed; z-index: 13; left: 0; top: 0; width: 0; height: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; outline: 0; touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; transition: opacity .4s, visibility 0s; }
+.carga::before { content: ''; position: absolute; left: -58px; top: calc(var(--bh) / -2 - 14px); width: 116px; height: calc(var(--bh) + 28px); }
+.pilha { position: absolute; left: calc(var(--bh) * -.29); top: calc(var(--bh) / -2); width: calc(var(--bh) * .58); height: var(--bh); padding: 5px; border: 2px solid var(--vermelho); background: var(--carbono); transition: transform .45s var(--sai); }
+.pilha::before { content: ''; position: absolute; left: 30%; right: 30%; top: -8px; height: 6px; background: var(--vermelho); }
+.pilha i { display: block; width: 100%; height: 100%; background: var(--vermelho); transform-origin: 50% 100%; transform: scaleY(var(--carga, 1)); }
+.carga:hover .pilha { transform: scale(1.06); } .carga.segura .pilha { transform: scale(.94); }
+.carga:focus-visible .pilha { outline: 2px solid var(--vermelho); outline-offset: 5px; }
+.carga .lado { font-weight: 500; } .carga .conta { font-variant-numeric: tabular-nums; } .carga .esq { right: calc(var(--bh) * .29 + 18px); } .carga .dir { left: calc(var(--bh) * .29 + 18px); }
+.em-pe .carga .dir { color: var(--carbono); }
+body:not(.c-botao) .carga { opacity: 0; visibility: hidden; transition: opacity .3s, visibility 0s .3s; } body:not(.c-botao) .pilha { transform: scaleY(.5) scaleX(.16); }
+
+.som, .som-t { position: absolute; right: var(--m); top: 0; height: 56px; }
+.som { position: fixed; z-index: 13; width: 84px; margin-right: -12px; padding: 0; border: 0; background: none; cursor: pointer; outline: 0; -webkit-tap-highlight-color: transparent; } .som:focus-visible { outline: 2px solid var(--vermelho); outline-offset: -6px; }
+.som-t { display: flex; align-items: center; gap: 3px; font-weight: 500; transition: opacity .4s; } .som-t i { width: 2px; height: 14px; background: currentColor; transition: transform .4s var(--sai); } .som-t i:first-of-type { margin-left: 7px; transform: scaleY(.5); } .som-t i:last-of-type { transform: scaleY(.7); }
+.mudo .som-t i { transform: scaleY(.14); }
+body:not(.c-forca) .som { visibility: hidden; } body:not(.c-forca) .som-t { opacity: 0; }
 
 section { position: relative; height: 100vh; height: 100svh; }
+#forca { height: 300vh; height: 300svh; }
 #meio { cursor: ew-resize; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 main { position: relative; z-index: 3; }
 
@@ -57,7 +100,11 @@ main { position: relative; z-index: 3; }
 .lado { transition: opacity .3s; } .sem-esq .esq, .sem-dir .dir { opacity: 0; }
 .tocada .lado em { opacity: 0; } .tocada .esq em { transform: translateX(-14px); } .tocada .dir em { transform: translateX(14px); }
 .tocada .lado em + em { opacity: 1; transform: none; }
-.carregando .pega { opacity: 0; }
+.carregando .pega, body:not(.c-meio) .pega { opacity: 0; pointer-events: none; }
+.fio::before { content: ''; position: absolute; left: -7px; top: 0; width: 16px; height: 100%; background: linear-gradient(90deg, transparent, rgb(255 90 20 / .55), transparent); opacity: var(--forca, 0); }
+.reserva { transition: opacity .5s; } .reserva.apagada { opacity: 0; }
+.sem-3d.em-pe .c-forca .mundo.escuro::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 118px; background: linear-gradient(var(--carbono) 42%, transparent); }
+@media (prefers-reduced-motion: reduce) { .frase span, .num > span, .par span, .pilha { transition-duration: .01s !important; transition-delay: 0s !important; } }
 
 /* carregamento --------------------------------------------------------- */
 .largada { position: fixed; z-index: 10; inset: 0 0 auto; height: 100vh; height: 100lvh; overflow: hidden; }

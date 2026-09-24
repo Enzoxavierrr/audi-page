@@ -15,7 +15,7 @@
 <link rel="preload" href="assets/fonts/zalando-expanded.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/style.css">
 </head>
-<body class="carregando">
+<body class="carregando c-meio">
 
 <!-- carregamento: cinco luzes, e atrás delas a cortina preta em duas folhas -->
 <div class="largada" id="largada" role="status" aria-label="Carregando">
@@ -24,26 +24,44 @@
 </div>
 
 <!-- Dois mundos, um de cada lado da linha. O conteúdo é o mesmo nos dois, só a tinta muda. O texto de verdade está no <main>. -->
-<div class="mundo claro" aria-hidden="true"><div class="frase"><b>MEIO</b><b>A</b><b>MEIO</b></div></div>
-<div class="mundo escuro" aria-hidden="true"><div class="frase"><b>MEIO</b><b>A</b><b>MEIO</b></div></div>
+<div class="mundo claro" aria-hidden="true">
+  <div class="frase"><b><span>MEIO</span></b><b><span>A</span></b><b><span>MEIO</span></b></div>
+  <i class="brilho"></i>
+  <div class="num"><span><b>400</b><small>kW</small></span></div>
+</div>
+<div class="mundo escuro" aria-hidden="true">
+  <div class="frase"><b><span>MEIO</span></b><b><span>A</span></b><b><span>MEIO</span></b></div>
+  <i class="brilho"></i>
+  <div class="num"><span><b class="vazado">350</b><b class="cheio">350</b><small>kW</small></span></div>
+</div>
 
 <canvas id="gl" aria-hidden="true"></canvas>
 
 <div class="frente claro" aria-hidden="true">
   <span class="marca">Audi R26</span>
+  <span class="som-t">Som<i></i><i></i><i></i></span>
   <p class="dito a">O primeiro Audi da Fórmula 1</p>
   <p class="dito b">tira quase metade da força da bateria.</p>
+  <p class="par"><span>Meio combustão</span></p>
+  <p class="nota">V6 turbo de&nbsp;1,6&nbsp;litro</p>
 </div>
 <div class="frente escuro" aria-hidden="true">
   <span class="marca">Audi R26</span>
+  <span class="som-t">Som<i></i><i></i><i></i></span>
   <p class="dito a">O primeiro Audi da Fórmula 1</p>
   <p class="dito b">tira quase metade da força da bateria.</p>
+  <p class="par"><span>meio elétrico</span></p>
+  <p class="nota">Até 2025, eram&nbsp;120&nbsp;kW</p>
 </div>
 
 <main>
   <section id="meio">
     <h1 class="sr">Audi R26: meio a meio</h1>
     <p class="sr">O primeiro Audi da Fórmula 1 tira quase metade da força da bateria.</p>
+  </section>
+  <section id="forca">
+    <h2 class="sr">Meio combustão, meio elétrico</h2>
+    <p class="sr">Em 2026, o motor V6 turbo de 1,6 litro entrega cerca de 400 kW e o motor elétrico, 350 kW. Até 2025, o elétrico dava 120 kW.</p>
   </section>
 </main>
 
@@ -53,6 +71,12 @@
     <span class="lado esq"><em>Arraste</em><em>Titânio</em></span><i></i><span class="lado dir"><em>a linha</em><em>Carbono</em></span>
   </div>
 </div>
+
+<!-- a alça da linha vira a bateria: segurar solta a força elétrica -->
+<button class="carga" id="carga" type="button" aria-label="Segure para soltar os 350 kW do motor elétrico">
+  <span class="lado esq">Segure</span><span class="pilha"><i></i></span><span class="lado dir">para acelerar</span>
+</button>
+<button class="som" id="som" type="button" aria-pressed="false" aria-label="Silenciar"></button>
 
 <script src="js/app.js" defer></script>
 </body>
