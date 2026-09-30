@@ -3,7 +3,7 @@ const D2R = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
 export class Linha {
   constructor({ el, pega, area, reduzido, solta }) {
-    Object.assign(this, { el, pega, area, reduzido }); this.x = this.alvo = 0.5; this.ang = 0; this.folga = 0; this.guia = null; this.deitada = false; this.ativa = false; this.mexeu = false; this.aoSoltar = solta;
+    Object.assign(this, { el, pega, area, reduzido }); this.x = this.alvo = 0.5; this.ang = 0; this.folga = 0; this.guia = null; this.deitada = false; this.giro = 0; this.pivo = null; this.ativa = false; this.mexeu = false; this.aoSoltar = solta;
     this.escuros = document.querySelectorAll('.escuro'); this.claros = document.querySelectorAll('.claro'); this.ultimo = ''; this.#liga();
   }
 
@@ -31,12 +31,13 @@ export class Linha {
     return this.x !== antes || this.ang !== 0;
   }
   get corte() { return this.em(this.x); }
-  em(x, ang = this.ang) { return this.deitada ? { x: this.w / 2, y: x * this.h, ang: ang - 90 } : { x: x * this.w, y: this.h / 2, ang }; }
+  // giro: quanto ela já rodou à vista de todos, em graus no sentido do relógio · pivo: altura do ponto em volta do qual ela roda
+  em(x, ang = this.ang, giro = this.giro, pivo = this.pivo) { return this.deitada ? { x: this.w / 2, y: pivo ?? x * this.h, ang: ang - 90 + giro } : { x: x * this.w, y: pivo ?? this.h / 2, ang: ang + giro }; }
 
   desenha() {
     const { x, y, ang } = this.corte, chave = x.toFixed(2) + y.toFixed(2) + ang.toFixed(3); if (chave === this.ultimo) return; this.ultimo = chave;
     this.el.style.transform = `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0) rotate(${ang.toFixed(3)}deg)`;
-    const perto = this.rotulo + this.folga; this.el.classList.toggle('sem-esq', x < perto); this.el.classList.toggle('sem-dir', this.w - x < perto); // perto da borda ou de uma legenda o rótulo não cabe
+    const perto = this.rotulo + this.folga; this.el.classList.toggle('longa', !!this.giro); this.el.classList.toggle('sem-esq', x < perto); this.el.classList.toggle('sem-dir', this.w - x < perto); // perto da borda ou de uma legenda o rótulo não cabe
     const a = ang * D2R, R = this.w + this.ch, dx = -Math.sin(a) * R, dy = Math.cos(a) * R, lado = (s) => { const nx = Math.cos(a) * R * 2 * s, ny = Math.sin(a) * R * 2 * s; return `polygon(${[[x - dx, y - dy], [x + dx, y + dy], [x + dx + nx, y + dy + ny], [x - dx + nx, y - dy + ny]].map((p) => p.map((v) => v.toFixed(1) + 'px').join(' ')).join(',')})`; };
     const dir = lado(1), esq = lado(-1); this.escuros.forEach((e) => (e.style.clipPath = dir)); this.claros.forEach((e) => (e.style.clipPath = esq));
   }
