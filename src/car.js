@@ -8,6 +8,7 @@ import { pele, traco, quinas } from './raio.js';
 export const VERMELHO = '#e64500', TITANIO = '#b3b0ac';
 const textura = (nome, cor = false) => { const t = new THREE.TextureLoader().load(`assets/model/${nome}.webp`); t.flipY = false; t.anisotropy = 8; if (cor) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = cor ? THREE.SRGBColorSpace : THREE.NoColorSpace; return t; };
 
+const ESCURA = new THREE.Color(0x121213), VIVA = new THREE.Color(VERMELHO);
 const PINTURA = 1, CARBONO = 2, PNEU = 3, CRU = { value: 0 };
 // trama 2x2: x diz qual fio está por cima, y o relevo do fio. De longe, quando o fio fica menor que um pixel, vira um tom só
 const TRAMA = `vec2 trama(float n){ vec2 w=vec2(vLPos.x+vLPos.y*.35,vLPos.z*.8-vLPos.y)*n, c=floor(w), q=fract(w)-.5; float f=max(fwidth(w.x),fwidth(w.y)), s=step(2.,mod(c.x+c.y,4.)), p=s>.5?q.x:q.y; float k=smoothstep(.35,1.,f); return vec2(mix(s,.5,k),mix(1.-p*p*2.4,.8,k)); }`;
@@ -34,6 +35,7 @@ function materiais() {
   m.titanio = phys({ color: TITANIO, metalness: 0.55, roughness: 0.42, clearcoat: 1, clearcoatRoughness: 0.03 }, { kind: PINTURA, boost: 1.6 });
   m.vermelho = phys({ color: VERMELHO, metalness: 0.12, roughness: 0.42, clearcoat: 1, clearcoatRoughness: 0.03 }, { kind: PINTURA });
   m.preto = phys({ color: 0x121213, metalness: 0.2, roughness: 0.44, clearcoat: 1, clearcoatRoughness: 0.08 }, { kind: PINTURA });
+  m.asa = phys({ color: 0x121213, metalness: 0.12, roughness: 0.42, clearcoat: 1, clearcoatRoughness: 0.03 });
   m.carbono = phys({ color: 0x1b1c1e, metalness: 0.2, roughness: 0.46, clearcoat: 0.8, clearcoatRoughness: 0.12 }, { kind: CARBONO });
   m.bronze = phys({ color: 0x8e8075, metalness: 0.7, roughness: 0.4, clearcoat: 0.4, clearcoatRoughness: 0.2 });
   m.espelho = std({ color: 0xdfe2e5, metalness: 1, roughness: 0.03 }, { boost: 3 });
@@ -47,7 +49,7 @@ function materiais() {
   m.luz = std({ map: textura('luz', true), metalness: 0.2, roughness: 0.4 }, { key: 'fosco-mapa' });
   m.tela = std({ color: 0x030303, metalness: 0, roughness: 0.18 }); m.giros = std({ color: 0x0b0b0c, metalness: 0, roughness: 0.35 }); m.leds = std({ color: 0x141416, metalness: 0, roughness: 0.4 });
   const adesivo = (o, key) => { const a = std({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, metalness: 0, roughness: 0.4, ...o }, { key }); a.userData.adesivo = true; return a; };
-  m.aneis = adesivo({ color: VERMELHO, alphaMap: textura('aneis') }, 'adesivo'); m.numero = adesivo({ color: VERMELHO, alphaMap: textura('27') }, 'adesivo'); m.botoes = adesivo({ map: textura('botoes', true) }, 'adesivo-mapa');
+  m.aneis = adesivo({ color: VERMELHO, alphaMap: textura('aneis') }, 'adesivo'); m.aneisAsa = adesivo({ color: 0x0c0b0b, alphaMap: m.aneis.alphaMap }, 'adesivo'); m.numero = adesivo({ color: VERMELHO, alphaMap: textura('27') }, 'adesivo'); m.botoes = adesivo({ map: textura('botoes', true) }, 'adesivo-mapa');
   const VIDRO = `vec3 e_=totalSpecular; float a_=clamp(opacity+max(e_.r,max(e_.g,e_.b))*.55,0.,1.); gl_FragColor=vec4(totalDiffuse*opacity+e_,a_);`;
   m.vidro = studio(new THREE.MeshPhysicalMaterial({ color: 0x0b0d0e, metalness: 0, roughness: 0, ior: 1.5, transparent: true, opacity: 0.3, depthWrite: false, premultipliedAlpha: true }), { key: 'vidro', output: VIDRO });
   return m;
@@ -79,10 +81,13 @@ export class Car {
     const asa = (g) => { const { malhas, dados } = grupos[g], p = V(dados.pivo), n = new THREE.Group(); n.position.copy(p); malhas.forEach((o) => n.add(veste(o, p))); this.root.add(n); return { n, eixo: V(dados.eixo).normalize() }; };
     this.asaT = asa('flapT'); this.asasF = [asa('flapE'), asa('flapD')];
     const box = new THREE.Box3(); grupos.volante.malhas.forEach((o) => box.expandByObject(o)); const c = box.getCenter(new THREE.Vector3()); this.volante = new THREE.Group(); this.volante.position.copy(c); grupos.volante.malhas.forEach((o) => this.volante.add(veste(o, c))); this.root.add(this.volante);
+    this.moveis = this.pecas.filter((m) => /^flap/.test(m.name) && !/peca/.test(m.name)).map((m) => [m, m.material, /aneis/.test(m.name) ? this.mat.aneisAsa : this.mat.asa]);
     this.angulo = 0; this.asas(0);
   }
   // k: 0 modo curva (asas fechadas, mais pressão), 1 modo reta (abertas, menos arrasto)
   asas(k) { this.asa = k; this.asaT.n.quaternion.setFromAxisAngle(this.asaT.eixo, k * 0.4); this.asasF.forEach((a) => a.n.quaternion.setFromAxisAngle(a.eixo, k * 0.2)); }
+  // preto sobre preto não se vê: na cena das asas, o que se mexe fica vermelho. k: 0 pintura normal, 1 vermelho
+  asaVermelha(k) { const on = k > 0.002; if (on) this.mat.asa.color.lerpColors(ESCURA, VIVA, k); if (on === this.asaCor || this.emRaio) return; this.asaCor = on; for (const [m, normal, cor] of this.moveis) m.material = on ? cor : normal; }
   // 0 pintado, 1 em carbono cru: a tinta some e fica a trama
   cru(k) { CRU.value = k; }
   // prepara as linhas: as quinas saem de cada malha uma vez, e as rodas repetidas dividem as mesmas
@@ -93,7 +98,7 @@ export class Car {
     let t0 = performance.now(); for (const o of lista) { if (performance.now() - t0 > 7) { await respira(); t0 = performance.now(); } const nome = o.name.split('-')[1], x = { o, solido: o.material, raio: some.test(nome) ? null : forte.has(nome) ? M.pele : M.fundo }; if (x.raio && !o.name.startsWith('volante')) { let g = feitas.get(o.geometry); if (!g) feitas.set(o.geometry, (g = quinas(o.geometry, miudo.test(nome) ? 50 : 36, miudo.test(nome) ? 0.16 : 0.09))); x.t = new THREE.Mesh(g, miudo.test(nome) ? M.fina : M.quina); x.t.frustumCulled = false; x.t.renderOrder = 5; x.t.visible = false; o.add(x.t); } this.vira.push(x); }
   }
   // liga e desliga o raio X no carro inteiro de uma vez
-  raio(on) { if (this.emRaio === on || !this.vira) return; this.emRaio = on; for (const { o, solido, raio, t } of this.vira) { if (raio) { o.material = on ? raio : solido; if (t) t.visible = on; } else o.material.visible = !on; } }
+  raio(on) { if (this.emRaio === on || !this.vira) return; this.emRaio = on; for (const { o, solido, raio, t } of this.vira) { if (raio) { o.material = on ? raio : solido; if (t) t.visible = on; } else o.material.visible = !on; } this.asaCor = false; }
   gira(a) { this.angulo = a; this.rodas.forEach((r) => (r.gira.rotation.x = -a)); }
   esterca(a) { this.rodas.forEach((r) => { if (r.frente) r.cubo.rotation.y = a; }); this.volante.rotation.z = a * 6; }
 }
