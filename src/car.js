@@ -9,15 +9,16 @@ export const VERMELHO = '#e64500', TITANIO = '#b3b0ac';
 const textura = (nome, cor = false) => { const t = new THREE.TextureLoader().load(`assets/model/${nome}.webp`); t.flipY = false; t.anisotropy = 8; if (cor) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = cor ? THREE.SRGBColorSpace : THREE.NoColorSpace; return t; };
 
 const ESCURA = new THREE.Color(0x121213), VIVA = new THREE.Color(VERMELHO);
-const PINTURA = 1, CARBONO = 2, PNEU = 3, CRU = { value: 0 };
+const PINTURA = 1, CARBONO = 2, PNEU = 3, CRU = { value: 0 }, PILAR = { value: 0 }, COR = { value: new THREE.Color(VERMELHO) };
 // trama 2x2: x diz qual fio está por cima, y o relevo do fio. De longe, quando o fio fica menor que um pixel, vira um tom só
 const TRAMA = `vec2 trama(float n){ vec2 w=vec2(vLPos.x+vLPos.y*.35,vLPos.z*.8-vLPos.y)*n, c=floor(w), q=fract(w)-.5; float f=max(fwidth(w.x),fwidth(w.y)), s=step(2.,mod(c.x+c.y,4.)), p=s>.5?q.x:q.y; float k=smoothstep(.35,1.,f); return vec2(mix(s,.5,k),mix(1.-p*p*2.4,.8,k)); }`;
 const VERNIZ = {
-  key: 'verniz', uniforms: { uCru: CRU }, pars: `uniform float uCru; ${TRAMA}`,
+  key: 'verniz', uniforms: { uCru: CRU, uPilar: PILAR, uVivo: COR }, pars: `uniform float uCru,uPilar; uniform vec3 uVivo; float pil; ${TRAMA}`,
   color: `
     if(uKind==${PINTURA}&&!gl_FrontFacing) diffuseColor.rgb=vec3(.012);
     float fio=0.; if(uKind==${PINTURA}&&uCru>0.){ vec2 t=trama(95.); fio=t.x-.5; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.0125,.0122,.012)*mix(.35,2.1,t.x)*t.y,uCru); }
-    if(uKind==${CARBONO}){ vec2 w=vec2(vLPos.x+vLPos.y*.35,vLPos.z*.8-vLPos.y)*420.; float f=max(fwidth(w.x),fwidth(w.y)); float c=mod(floor(w.x)+floor(w.y),4.)<2.?1.55:.55; diffuseColor.rgb*=mix(c,1.05,smoothstep(.35,1.,f)); }`,
+    if(uKind==${CARBONO}){ vec2 w=vec2(vLPos.x+vLPos.y*.35,vLPos.z*.8-vLPos.y)*420.; float f=max(fwidth(w.x),fwidth(w.y)); float c=mod(floor(w.x)+floor(w.y),4.)<2.?1.55:.55; diffuseColor.rgb*=mix(c,1.05,smoothstep(.35,1.,f)); }
+    pil=0.; if(uPilar>0.) pil=step(abs(vLPos.x),.036)*smoothstep(.7635,.7655,vLPos.y)*smoothstep(.916,.910,vLPos.y)*step(-.72,vLPos.z)*step(vLPos.z,-.45)*uPilar;`, output: 'outgoingLight=mix(outgoingLight,uVivo,pil*.86);\n#include <opaque_fragment>',
   rough: `if(uKind==${PINTURA}&&uCru>0.){ roughnessFactor=mix(roughnessFactor,.4-fio*.22,uCru); metalnessFactor=mix(metalnessFactor,.35,uCru); } if(uKind==${PINTURA}&&!gl_FrontFacing){ roughnessFactor=.9; metalnessFactor=0.; }`,
   after: `if(uKind==${PINTURA}&&!gl_FrontFacing) material.clearcoat=0.;`,
 };
@@ -90,6 +91,8 @@ export class Car {
   asaVermelha(k) { const on = k > 0.002; if (on) this.mat.asa.color.lerpColors(ESCURA, VIVA, k); if (on === this.asaCor || this.emRaio) return; this.asaCor = on; for (const [m, normal, cor] of this.moveis) m.material = on ? cor : normal; }
   // 0 pintado, 1 em carbono cru: a tinta some e fica a trama
   cru(k) { CRU.value = k; }
+  // o pilar do halo aceso em vermelho: é nele que a linha termina
+  pilar(k) { PILAR.value = k; }
   // prepara as linhas: as quinas saem de cada malha uma vez, e as rodas repetidas dividem as mesmas
   async linhas(respira = async () => 0) {
     const M = { pele: pele({ peso: 0.5, veu: 0.05 }), fundo: pele({ peso: 0.22, veu: 0.02 }), quina: traco({ peso: 0.42, largura: 1 }), fina: traco({ peso: 0.16, largura: 1 }) }, feitas = new Map(); this.raioM = M; this.vira = [];
