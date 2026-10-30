@@ -23,7 +23,7 @@ export class Forca {
     this.vel = mira(this.vel, +sai, sai ? 0.32 : 0.9, dt); if (this.vel < 0.002) this.vel = 0;
     // o giro sobe e cai a cada marcha; o elétrico não tem degrau
     if (sai) { if (this.rpm < 6000) { this.rpm = 7600; this.marcha = 3; } this.rpm += (4200 / (this.marcha - 1.4)) * dt; if (this.rpm > 11900 && this.marcha < 8) { this.marcha++; this.rpm *= 0.83; } this.rpm = Math.min(12000, this.rpm); } else this.rpm = mira(this.rpm, 0, 1.6, dt);
-    this.nivel = mira(this.nivel, +(this.segura && !this.vazia), sai ? 14 : 3.2, dt); this.som.anda({ rpm: this.rpm, carga: sai ? 1 : 0, vel: this.vel, eletrico: this.f, nivel: this.nivel });
+    this.nivel = mira(this.nivel, +(this.segura && !this.vazia), sai ? 14 : 3.2, dt); this.saida = { rpm: this.rpm, carga: sai ? 1 : 0, vel: this.vel, eletrico: this.f, nivel: this.nivel };
     const diz = this.vazia ? ['Acabou', 'pode soltar'] : sai ? ['750 kW', `${Math.ceil(this.carga * 100)}%`] : ['Segure', 'para acelerar']; if (diz[0] !== this.esq.textContent) this.esq.textContent = diz[0]; if (diz[1] !== this.dir.textContent) { this.dir.textContent = diz[1]; this.dir.classList.toggle('conta', diz[1].endsWith('%')); }
     return this.f > 0 || this.vel > 0 || this.f + this.carga !== antes;
   }

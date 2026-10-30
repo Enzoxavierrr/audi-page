@@ -31,6 +31,9 @@ h1, h2, p { margin: 0; font-size: inherit; font-weight: inherit; }
 .reserva.pisa { --p: 13%; --lados: linear-gradient(90deg, transparent, #000 var(--p), #000 calc(100% - var(--p)), transparent); -webkit-mask-image: var(--lados), linear-gradient(transparent, #000 14%); mask-image: var(--lados), linear-gradient(transparent, #000 14%); }
 .escuro .reserva.pisa { -webkit-mask-image: var(--lados), linear-gradient(#000 78%, transparent); mask-image: var(--lados), linear-gradient(#000 78%, transparent); } .em-pe .reserva.pisa { --p: 3%; }
 
+/* dentro do cockpit a foto ocupa a tela toda */
+.reserva.cheia { -webkit-mask: none; mask: none; }
+
 /* a frase gigante: o JS mede e pousa cada pedaço, em linha na tela larga e em arco no celular */
 .frase b { position: absolute; left: 0; top: 0; font-size: var(--fs); line-height: 1; font-weight: 800; letter-spacing: -.015em; white-space: nowrap; transform-origin: 0 0; -webkit-user-select: none; user-select: none; will-change: transform; }
 /* cada palavra sai por dentro da própria caixa, para cima, quando a cena acaba */
@@ -96,6 +99,31 @@ body:not(.c-asas) .modo { opacity: 0; transition: opacity .25s; }
 body:not(.c-volante) .volante { opacity: 0; visibility: hidden; transition: opacity .3s, visibility 0s .3s; }
 .sem-3d .volante { display: none; }
 
+/* meio piloto, meio máquina --------------------------------------------- */
+.titulo b, .valor { position: absolute; left: 0; top: 0; font-size: 6vw; line-height: 1; font-weight: 800; letter-spacing: -.015em; white-space: nowrap; overflow: hidden; overflow: clip; -webkit-user-select: none; user-select: none; }
+.titulo b { padding-top: .12em; margin-top: -.12em; } .titulo span, .valor > span { display: block; transition: transform .8s var(--sai); }
+.valor { letter-spacing: -.02em; } .valor > span { display: flex; justify-content: center; align-items: baseline; gap: 14px; } .valor b { font-weight: 800; transform-origin: 50% 82%; } .valor i { font-style: normal; font-variant-numeric: tabular-nums; } .valor i:first-child { font-variant-numeric: normal; }
+.valor small { font-size: 1.0625rem; font-weight: 600; letter-spacing: 0; } .em-pe .valor > span { flex-direction: column; align-items: center; gap: 0; } .em-pe .valor small { font-size: .9375rem; line-height: 1.2; margin-top: -.35em; }
+/* parado, o nome; correndo, os números entram por baixo */
+body:not(.c-cabine) .titulo span, .c-corre .titulo span { transform: translateY(-112%); } body:not(.c-corre) .valor > span { transform: translateY(106%); }
+.fato { position: absolute; left: 0; top: 0; width: min(10.5em, calc(50vw - var(--m) - 5px)); color: var(--osso); text-wrap: balance; transition: opacity .6s .3s; } .escuro .fato { text-align: right; } body:not(.c-cabine) .fato { opacity: 0; transition: opacity .25s; }
+.em-pe .fato { font-size: .875rem; line-height: 1.3; } @media (max-width: 350px) { .em-pe .fato { font-size: .8125rem; } }
+
+.pedal { position: fixed; z-index: 13; left: 0; top: 0; width: 0; height: 0; padding: 0; border: 0; background: none; font: inherit; color: var(--osso); cursor: pointer; outline: 0; perspective: 420px; touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; transition: opacity .4s, visibility 0s; }
+.pedal::before { content: ''; position: absolute; left: -58px; top: calc(var(--hp) / -2 - 14px); width: 116px; height: calc(var(--hp) + 28px); }
+/* chapa com frisos: presa embaixo, afunda para longe de quem pisa */
+.chapa { position: absolute; left: calc(var(--hp) * -.25); top: calc(var(--hp) / -2); width: calc(var(--hp) * .5); height: var(--hp); background: repeating-linear-gradient(transparent 0 calc(var(--hp) * .08), rgb(12 11 11 / .85) 0 calc(var(--hp) * .115)) 0 calc(var(--hp) * .045) / 100% calc(var(--hp) * .115 * 8) no-repeat var(--vermelho); transform-origin: 50% 100%; transition: transform .35s var(--sai); }
+.pedal:hover .chapa { transform: rotateX(8deg); } .pedal.segura .chapa { transform: rotateX(34deg); }
+.pedal:focus-visible .chapa { outline: 2px solid var(--vermelho); outline-offset: 5px; }
+.pedal .lado { color: var(--osso); } .pedal .esq { right: calc(var(--hp) * .25 + 18px); } .pedal .dir { left: calc(var(--hp) * .25 + 18px); }
+body:not(.c-pedal) .pedal { opacity: 0; visibility: hidden; transition: opacity .3s, visibility 0s .3s; }
+/* em pé, o cinto e as fivelas passam atrás do pedal: um escuro os afasta das letras */
+.em-pe .pedal::after { content: ''; position: absolute; z-index: -1; left: -50vw; width: 100vw; top: calc(var(--hp) / -2 - 26px); height: calc(var(--hp) + 48px); background: linear-gradient(transparent, rgb(5 5 5 / .92) 40px); pointer-events: none; }
+/* deitado, o halo cobre todo o alto da tela: o nome da página fica claro dos dois lados */
+html:not(.em-pe) .c-pedal .marca { color: var(--osso); } .marca { transition: color .3s, opacity .3s; } .em-pe .c-mergulho .marca { opacity: 0; }
+/* a linha acaba no pilar do halo: o fio some e o pilar fica */
+.fio { transition: opacity .5s; } .c-cabine .fio { opacity: 0; }
+
 .som, .som-t { position: absolute; right: var(--m); top: 0; height: 56px; }
 .som { position: fixed; z-index: 13; width: 84px; margin-right: -12px; padding: 0; border: 0; background: none; cursor: pointer; outline: 0; -webkit-tap-highlight-color: transparent; } .som:focus-visible { outline: 2px solid var(--vermelho); outline-offset: -6px; }
 .som-t { display: flex; align-items: center; gap: 3px; font-weight: 500; transition: opacity .4s; } .som-t i { width: 2px; height: 14px; background: currentColor; transition: transform .4s var(--sai); } .som-t i:first-of-type { margin-left: 7px; transform: scaleY(.5); } .som-t i:last-of-type { transform: scaleY(.7); }
@@ -104,7 +132,8 @@ body:not(.c-som) .som { visibility: hidden; } body:not(.c-som) .som-t { opacity:
 
 section { position: relative; height: 100vh; height: 100svh; }
 #forca { height: 300vh; height: 300svh; }
-#asas { height: 250vh; height: 250svh; cursor: ew-resize; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+#asas { height: 250vh; height: 250svh; cursor: ew-resize; } #cabine { height: 300vh; height: 300svh; }
+#asas, #cabine { touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 #meio { cursor: ew-resize; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 main { position: relative; z-index: 3; }
 
@@ -130,7 +159,7 @@ main { position: relative; z-index: 3; }
 .fio::before { content: ''; position: absolute; left: -7px; top: 0; width: 16px; height: 100%; background: linear-gradient(90deg, transparent, rgb(255 90 20 / .55), transparent); opacity: var(--forca, 0); }
 .reserva { transition: opacity .5s; } .reserva.apagada { opacity: 0; }
 .sem-3d.em-pe .c-forca .mundo.escuro::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 118px; background: linear-gradient(var(--carbono) 42%, transparent); }
-@media (prefers-reduced-motion: reduce) { .frase span, .num > span, .par span, .pilha, .palavra span { transition-duration: .01s !important; transition-delay: 0s !important; } }
+@media (prefers-reduced-motion: reduce) { .frase span, .num > span, .par span, .pilha, .palavra span, .titulo span, .valor > span { transition-duration: .01s !important; transition-delay: 0s !important; } }
 
 /* carregamento --------------------------------------------------------- */
 .largada { position: fixed; z-index: 10; inset: 0 0 auto; height: 100vh; height: 100lvh; overflow: hidden; }
