@@ -3,7 +3,7 @@ const D2R = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
 export class Linha {
   constructor({ el, pega, area, reduzido, solta }) {
-    Object.assign(this, { el, pega, area, reduzido }); this.x = this.alvo = 0.5; this.ang = 0; this.folga = 0; this.guia = null; this.deitada = false; this.giro = 0; this.pivo = null; this.ativa = false; this.mexeu = false; this.aoSoltar = solta;
+    Object.assign(this, { el, pega, area, reduzido }); this.x = this.alvo = 0.5; this.ang = 0; this.folga = 0; this.guia = null; this.deitada = false; this.giro = 0; this.pivo = null; this.desvio = 0; this.ativa = false; this.mexeu = false; this.aoSoltar = solta;
     this.escuros = document.querySelectorAll('.escuro'); this.claros = document.querySelectorAll('.claro'); this.ultimo = ''; this.#liga();
   }
 
@@ -32,7 +32,11 @@ export class Linha {
   }
   get corte() { return this.em(this.x); }
   // giro: quanto ela já rodou à vista de todos, em graus no sentido do relógio · pivo: altura do ponto em volta do qual ela roda
-  em(x, ang = this.ang, giro = this.giro, pivo = this.pivo) { return this.deitada ? { x: this.w / 2, y: pivo ?? x * this.h, ang: ang - 90 + giro } : { x: x * this.w, y: pivo ?? this.h / 2, ang: ang + giro }; }
+  // desvio: quanto ela anda de lado, sem mudar de inclinação, em px para o lado escuro
+  em(x, ang = this.ang, giro = this.giro, pivo = this.pivo) {
+    const p = this.deitada ? { x: this.w / 2, y: pivo ?? x * this.h, ang: ang - 90 + giro } : { x: x * this.w, y: pivo ?? this.h / 2, ang: ang + giro };
+    if (this.desvio) { p.x += Math.cos(p.ang * D2R) * this.desvio; p.y += Math.sin(p.ang * D2R) * this.desvio; } return p;
+  }
 
   desenha() {
     const { x, y, ang } = this.corte, chave = x.toFixed(2) + y.toFixed(2) + ang.toFixed(3); if (chave === this.ultimo) return; this.ultimo = chave;
