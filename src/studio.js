@@ -137,7 +137,7 @@ export function studio(mat, { uniforms = {}, color = '', pars = '', rough = '', 
     s.fragmentShader = s.fragmentShader.replace('#include <tonemapping_fragment>', 'if(uRefl<=0.) gl_FragColor.rgb=toScreen(gl_FragColor.rgb);').replace('#include <dithering_fragment>', 'if(uRefl>0.) gl_FragColor*=exp(-max(vWPos.y,0.)*uRefl);');
     if (output) s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', output).replace('#include <premultiplied_alpha_fragment>', '');
   };
-  mat.customProgramCacheKey = () => 'studio' + key; mat.userData.program = key;
+  mat.customProgramCacheKey = () => 'studio' + key; mat.userData.program = key; mat.userData.boost = own.uBoost;
   return mat;
 }
 

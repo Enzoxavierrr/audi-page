@@ -15,7 +15,7 @@ function cinco() {
 const textura = (nome, cor = false) => { const t = new THREE.TextureLoader().load(`assets/model/${nome}.webp`); t.flipY = false; t.anisotropy = 8; if (cor) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = cor ? THREE.SRGBColorSpace : THREE.NoColorSpace; return t; };
 
 const ESCURA = new THREE.Color(0x121213), VIVA = new THREE.Color(VERMELHO);
-const PINTURA = 1, CARBONO = 2, PNEU = 3, CRU = { value: 0 }, PILAR = { value: 0 }, COR = { value: new THREE.Color(VERMELHO) };
+const PINTURA = 1, CARBONO = 2, PNEU = 3, CRU = { value: 0 }, PILAR = { value: 0 }, COR = { value: new THREE.Color(VERMELHO) }, FAIXA = { value: new THREE.Color(VERMELHO) }, BICO = { value: new THREE.Color(VERMELHO) }, MEU = { value: 0 }, ARGOLAS = 4;
 // trama 2x2: x diz qual fio está por cima, y o relevo do fio. De longe, quando o fio fica menor que um pixel, vira um tom só
 const TRAMA = `vec2 trama(float n){ vec2 w=vec2(vLPos.x+vLPos.y*.35,vLPos.z*.8-vLPos.y)*n, c=floor(w), q=fract(w)-.5; float f=max(fwidth(w.x),fwidth(w.y)), s=step(2.,mod(c.x+c.y,4.)), p=s>.5?q.x:q.y; float k=smoothstep(.35,1.,f); return vec2(mix(s,.5,k),mix(1.-p*p*2.4,.8,k)); }`;
 const VERNIZ = {
@@ -33,8 +33,12 @@ const FOSCO = {
   key: 'fosco',
   color: `if(uKind==${PNEU}){ float r=length(vLPos.yz), a=abs(atan(vLPos.y,vLPos.z)); float e=fwidth(r)+.0004, k=fwidth(a)*step(.02,a)*step(a,3.12)+.004;
       float faixa=smoothstep(.2745-e,.2745+e,r)*(1.-smoothstep(.2885-e,.2885+e,r))*smoothstep(.62-k,.62+k,a)*(1.-smoothstep(2.52-k,2.52+k,a))*step(.5,abs(vLado));
-      diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.3*smoothstep(.3,.325,r)),uFaixa,faixa); }`,
-  vertPars: 'varying float vLado;', vert: 'vLado=normal.x;', pars: 'varying float vLado; uniform vec3 uFaixa;', uniforms: { uFaixa: { value: new THREE.Color(VERMELHO) } },
+      diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.3*smoothstep(.3,.325,r)),uFaixa,faixa); }
+    if(uKind==${ARGOLAS}&&vLPos.z<-1.) diffuseColor.rgb=uBico;
+    #if defined(USE_COLOR) || defined(USE_COLOR_ALPHA)
+      if(uMeu>0.){ vec3 c=diffuseColor.rgb; diffuseColor.rgb=mix(c,uFaixa*min(1.,c.r*1.25),smoothstep(1.6,2.6,c.r/(max(c.g,c.b)+.002))); }
+    #endif`,
+  vertPars: 'varying float vLado;', vert: 'vLado=normal.x;', pars: 'varying float vLado; uniform vec3 uFaixa,uBico; uniform float uMeu;', uniforms: { uFaixa: FAIXA, uBico: BICO, uMeu: MEU },
 };
 
 function materiais() {
@@ -55,8 +59,8 @@ function materiais() {
   m.volante = std({ map: textura('volante', true), metalness: 0.1, roughness: 0.6 }, { key: 'fosco-mapa' });
   m.luz = std({ map: textura('luz', true), metalness: 0.2, roughness: 0.4 }, { key: 'fosco-mapa' });
   m.tela = std({ color: 0x030303, metalness: 0, roughness: 0.18 }); m.giros = std({ color: 0x0b0b0c, metalness: 0, roughness: 0.35 }); m.leds = std({ color: 0x141416, metalness: 0, roughness: 0.4 });
-  const adesivo = (o, key) => { const a = std({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, metalness: 0, roughness: 0.4, ...o }, { key }); a.userData.adesivo = true; return a; };
-  m.aneis = adesivo({ color: VERMELHO, alphaMap: textura('aneis') }, 'adesivo'); m.aneisAsa = adesivo({ color: 0x0c0b0b, alphaMap: m.aneis.alphaMap }, 'adesivo'); m.numero = adesivo({ color: VERMELHO, alphaMap: textura('27') }, 'adesivo'); m.numero.userData.placas = { 27: m.numero.alphaMap, 5: cinco() }; m.botoes = adesivo({ map: textura('botoes', true) }, 'adesivo-mapa');
+  const adesivo = (o, key, kind) => { const a = std({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, metalness: 0, roughness: 0.4, ...o }, { key, kind }); a.userData.adesivo = true; return a; };
+  m.aneis = adesivo({ color: VERMELHO, alphaMap: textura('aneis') }, 'adesivo', ARGOLAS); m.aneisAsa = adesivo({ color: 0x0c0b0b, alphaMap: m.aneis.alphaMap }, 'adesivo'); m.numero = adesivo({ color: VERMELHO, alphaMap: textura('27') }, 'adesivo'); m.numero.userData.placas = { 27: m.numero.alphaMap, 5: cinco() }; m.botoes = adesivo({ map: textura('botoes', true) }, 'adesivo-mapa');
   const VIDRO = `vec3 e_=totalSpecular; float a_=clamp(opacity+max(e_.r,max(e_.g,e_.b))*.55,0.,1.); gl_FragColor=vec4(totalDiffuse*opacity+e_,a_);`;
   m.vidro = studio(new THREE.MeshPhysicalMaterial({ color: 0x0b0d0e, metalness: 0, roughness: 0, ior: 1.5, transparent: true, opacity: 0.3, depthWrite: false, premultipliedAlpha: true }), { key: 'vidro', output: VIDRO });
   return m;
@@ -97,6 +101,11 @@ export class Car {
   asaVermelha(k) { const on = k > 0.002; if (on) this.mat.asa.color.lerpColors(ESCURA, VIVA, k); if (on === this.asaCor || this.emRaio) return; this.asaCor = on; for (const [m, normal, cor] of this.moveis) m.material = on ? cor : normal; }
   // 0 pintado, 1 em carbono cru: a tinta some e fica a trama
   cru(k) { CRU.value = k; }
+  // tinta de quem visita: a lataria toda numa cor só, e tudo o que era vermelho acompanha. Sem `corpo`, volta a pintura do R26
+  tinta(t) {
+    if (this.tom === t) return; this.tom = t; const m = this.mat, seu = !!t?.corpo; m.titanio.color.set(seu ? t.corpo : TITANIO); m.vermelho.color.set(seu ? t.corpo : VERMELHO); m.vermelho.metalness = seu ? 0.55 : 0.12; m.vermelho.userData.boost.value = seu ? 1.6 : 1;
+    MEU.value = seu ? 1 : 0; for (const c of [m.aneis.color, FAIXA.value]) c.set(seu ? t.vivo : VERMELHO); for (const c of [m.numero.color, BICO.value]) c.set(seu ? t.bico : VERMELHO);
+  }
   numero(n) { const m = this.mat.numero; m.alphaMap = m.userData.placas[n]; }
   // o pilar do halo aceso em vermelho: é nele que a linha termina
   pilar(k) { PILAR.value = k; }
