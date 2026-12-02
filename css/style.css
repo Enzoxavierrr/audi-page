@@ -144,6 +144,32 @@ html:not(.em-pe) .c-pedal .marca { color: var(--osso); } .marca { transition: co
 body:not(.c-troca) .troca { opacity: 0; visibility: hidden; transition: opacity .3s, visibility 0s .3s; }
 .c-sobe .marca { opacity: 0; }
 
+/* meio seu ------------------------------------------------------------- */
+.parede { position: absolute; inset: 0; background: linear-gradient(transparent 58%, rgb(12 11 11 / .07)); transform: translateX(-100%); } body:not(.c-meu) .parede { visibility: hidden; }
+.seu b { position: absolute; left: 0; top: 0; display: grid; font-size: 15vw; line-height: 1; font-weight: 800; letter-spacing: -.015em; white-space: nowrap; overflow: hidden; overflow: clip; -webkit-user-select: none; user-select: none; }
+.seu span { grid-area: 1 / 1; transition: transform .9s var(--sai); } .seu b + b span { transition-delay: .06s; } html:not(.em-pe) .seu b:first-child { text-align: right; }
+.seu span + span { transform: translateY(104%); }
+body:not(.c-meu) .seu span { transform: translateY(-104%); } .c-meu.c-todo .seu b:first-child span { transform: translateY(-104%); } .c-meu.c-todo .seu b:first-child span + span { transform: none; } body:not(.c-meu) .seu span + span { transform: translateY(104%); }
+.tom { position: absolute; left: 0; top: 0; width: 15em; line-height: 1.3; text-align: right; transition: opacity .4s; } .tom b, .tom i { display: block; overflow: hidden; overflow: clip; font-style: normal; font-weight: 400; } .tom b { font-weight: 600; } .tom span { display: block; }
+.gire { position: absolute; left: 0; top: 0; font-weight: 500; line-height: 1; white-space: nowrap; transition: opacity .4s; } body:not(.c-pinta) :is(.tom, .gire) { opacity: 0; transition-duration: .2s; }
+.em-pe :is(.tom, .gire) { font-size: .875rem; } @media (max-width: 350px) { .em-pe :is(.tom, .gire) { font-size: .75rem; } }
+
+.pincel, .roda { position: fixed; z-index: 13; left: 0; top: 0; width: 0; height: 0; outline: 0; touch-action: pan-y; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; transition: opacity .4s, visibility 0s; }
+.pincel { cursor: ew-resize; } .pincel::before { content: ''; position: absolute; left: -34px; top: -40px; width: 68px; height: 80px; }
+/* a lata na linha: o mesmo quadro vermelho da bateria, cheio da tinta escolhida */
+.pincel > i { position: absolute; left: -15px; top: -26px; width: 30px; height: 52px; padding: 5px; border: 2px solid var(--vermelho); background: var(--lata) content-box; background-color: var(--carbono); box-shadow: inset 0 0 0 5px var(--carbono), inset 0 0 0 30px var(--lata); transition: transform .45s var(--sai), box-shadow .3s; }
+.pincel:hover > i, .pinta .pincel > i { transform: scale(1.12); } .pincel:focus-visible > i { outline: 2px solid var(--vermelho); outline-offset: 5px; }
+.pincel .esq { right: 30px; color: var(--osso); } .pincel .dir { left: 30px; color: var(--carbono); } .ja-pintou .pincel .lado { opacity: 0; } .pincel.curto .dir { display: none; } .sem-3d :is(.roda, .gire) { display: none; }
+.roda { cursor: grab; } .gira .roda, .gira #meu { cursor: grabbing; } .roda::before { content: ''; position: absolute; left: -28px; top: -28px; width: 150px; height: 56px; }
+.roda svg { position: absolute; left: -23px; top: -23px; width: 46px; height: 46px; } .roda circle { fill: var(--carbono); stroke: var(--vermelho); stroke-width: 2.4; } .roda path { fill: var(--vermelho); }
+.roda:focus-visible svg { outline: 2px solid var(--vermelho); outline-offset: 5px; border-radius: 50%; }
+.latas { position: fixed; z-index: 13; left: 0; top: 0; display: flex; gap: 4px; min-width: 0; height: 48px; margin: 0; padding: 5px; border: 2px solid var(--vermelho); background: var(--carbono); transition: opacity .4s, visibility 0s; }
+.latas label { position: relative; flex: 0 0 28px; cursor: pointer; transition: flex-basis .5s var(--sai); -webkit-tap-highlight-color: transparent; } .latas label:has(:checked) { flex-basis: 60px; } .latas i { position: absolute; inset: 0; background: var(--lata); }
+.latas input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; } .latas :focus-visible + i { outline: 2px solid var(--osso); outline-offset: -5px; }
+.em-pe .latas { width: calc(100vw - 2 * var(--m)); height: 54px; } .em-pe .latas label { flex: 1 1 0; } .em-pe .latas label:has(:checked) { flex: 1.9 1 0; }
+.em-pe :is(.pincel, .roda) .lado { font-size: .875rem; }
+body:not(.c-pinta) :is(.pincel, .roda, .latas) { opacity: 0; visibility: hidden; transition: opacity .3s, visibility 0s .3s; }
+
 .som, .som-t { position: absolute; right: var(--m); top: 0; height: 56px; }
 .som { position: fixed; z-index: 13; width: 84px; margin-right: -12px; padding: 0; border: 0; background: none; cursor: pointer; outline: 0; -webkit-tap-highlight-color: transparent; } .som:focus-visible { outline: 2px solid var(--vermelho); outline-offset: -6px; }
 .som-t { display: flex; align-items: center; gap: 3px; font-weight: 500; transition: opacity .4s; } .som-t i { width: 2px; height: 14px; background: currentColor; transition: transform .4s var(--sai); } .som-t i:first-of-type { margin-left: 7px; transform: scaleY(.5); } .som-t i:last-of-type { transform: scaleY(.7); }
@@ -152,8 +178,8 @@ body:not(.c-som) .som { visibility: hidden; } body:not(.c-som) .som-t { opacity:
 
 section { position: relative; height: 100vh; height: 100svh; }
 #forca { height: 300vh; height: 300svh; }
-#asas { height: 250vh; height: 250svh; cursor: ew-resize; } #cabine, #pilotos { height: 300vh; height: 300svh; } #pilotos { cursor: pointer; }
-#asas, #cabine, #pilotos { touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+#asas { height: 250vh; height: 250svh; cursor: ew-resize; } #cabine, #pilotos, #meu { height: 300vh; height: 300svh; } #pilotos { cursor: pointer; } #meu { cursor: grab; } .sem-3d #meu { cursor: default; } #meu.na-linha, .pinta #meu { cursor: ew-resize; }
+#asas, #cabine, #pilotos, #meu { touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 #meio { cursor: ew-resize; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 main { position: relative; z-index: 3; }
 
@@ -179,7 +205,7 @@ main { position: relative; z-index: 3; }
 .fio::before { content: ''; position: absolute; left: -7px; top: 0; width: 16px; height: 100%; background: linear-gradient(90deg, transparent, rgb(255 90 20 / .55), transparent); opacity: var(--forca, 0); }
 .reserva { transition: opacity .5s; } .reserva.apagada { opacity: 0; }
 .sem-3d.em-pe .c-forca .mundo.escuro::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 118px; background: linear-gradient(var(--carbono) 42%, transparent); }
-@media (prefers-reduced-motion: reduce) { .frase span, .num > span, .par span, .pilha, .palavra span, .titulo span, .valor > span, .placa span, .pais span { transition-duration: .01s !important; transition-delay: 0s !important; } }
+@media (prefers-reduced-motion: reduce) { .frase span, .num > span, .par span, .pilha, .palavra span, .titulo span, .valor > span, .placa span, .pais span, .seu span, .latas label { transition-duration: .01s !important; transition-delay: 0s !important; } }
 
 /* carregamento --------------------------------------------------------- */
 .largada { position: fixed; z-index: 10; inset: 0 0 auto; height: 100vh; height: 100lvh; overflow: hidden; }
