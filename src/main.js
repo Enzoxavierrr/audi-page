@@ -239,18 +239,19 @@ const K = {}; const quadroDe = (a, b, k) => { for (const n in b) K[n] = n === 'm
 
 // sem 3D: fotos do carro nos dois mundos, na mesma escala e no mesmo ponto do modelo. Em metros: meia largura e quanto sobra acima do ponto
 const FOTO = { frente: [1.3, 1.3], cima: [1.15, 2.95], 'raio-lado': [3.6, 1.3], 'raio-cima': [1.15, 3.55], 'asas-lado': [3.9, 1.7], 'asas-tras': [1.9, 1.7], 'cabine-larga': [0.85, 0.34], 'cabine-pe': [0.3, 0.5], pilotos: [1.15, 2.95], 'meu-lado': [3.1, 1.15], 'meu-pe': [3.1, 1.75] }; let fotos = null;
-const cenaFoto = () => (!virou ? 0 : tt < 3.6 ? 1 : tt < 6.3 ? 2 : tt < 9.1 ? 3 : tt < 12.2 ? 4 : 5), fotoMeu = (i) => `assets/img/meu-${emPe ? 'pe' : 'lado'}-${i}.webp`;
+const cenaFoto = () => (!virou ? 0 : tt < 3.6 ? 1 : tt < 6.3 ? 2 : tt < 9.1 ? 3 : tt < 12.2 ? 4 : tt < 15.3 ? 5 : 6), fotoMeu = (i) => `assets/img/meu-${emPe ? 'pe' : 'lado'}-${i}.webp`;
 function pousaReserva() {
   if (!fotos) return; fotos.cena = cenaFoto(); if (fotos.cena === 5 && fotos.tem !== emPe) { fotos.tem = emPe; TINTAS.forEach((_, i) => (new Image().src = fotoMeu(i))); }
+  const fim = fotos.cena === 6; // a última cena usa a foto escura da abertura; do outro lado da linha não há carro
   for (const [img, m, n] of fotos) {
-    const v = [emPe ? 'cima' : 'frente', emPe ? 'raio-cima' : 'raio-lado', emPe ? 'asas-tras' : 'asas-lado', emPe ? 'cabine-pe' : 'cabine-larga', 'pilotos', emPe ? 'meu-pe' : 'meu-lado'][n], [lado, sobe] = FOTO[v], q = n ? [0, F.b, F.c, F.e, F.g, F.m][n] : { xc: 0.5, yc: cena.yc, metro: cena.metro }, src = n === 5 ? fotoMeu('cru') : `assets/img/${v}-${m}.webp`; if (!q) continue; if ((n < 5 || (m === 'escuro' && fotos.cena > 3)) && !img.src.endsWith(src)) img.src = src;
-    Object.assign(img.style, { width: 2 * lado * q.metro + 'px', left: vw * q.xc - lado * q.metro + 'px', top: q.yc - (n === 2 && m === 'escuro' ? 0 : sobe) * q.metro + 'px' }); img.classList.toggle('apagada', n !== fotos.cena); img.classList.toggle('pisa', n === 2); img.classList.toggle('cheia', n === 3); if (n === 4) Object.assign(img.style, { transformOrigin: `${lado * q.metro}px ${sobe * q.metro}px`, transform: `rotate(${q.gira}deg)` });
+    const v = [emPe ? 'cima' : 'frente', emPe ? 'raio-cima' : 'raio-lado', emPe ? 'asas-tras' : 'asas-lado', emPe ? 'cabine-pe' : 'cabine-larga', 'pilotos', emPe ? 'meu-pe' : 'meu-lado'][n], [lado, sobe] = FOTO[v], q = n ? [0, F.b, F.c, F.e, F.g, F.m][n] : fim ? F.v : { xc: 0.5, yc: cena.yc, metro: cena.metro }, src = n === 5 ? fotoMeu('cru') : `assets/img/${v}-${m}.webp`; if (!q) continue; if ((n < 5 || (m === 'escuro' && fotos.cena > 3)) && !img.src.endsWith(src)) img.src = src;
+    Object.assign(img.style, { width: 2 * lado * q.metro + 'px', left: vw * q.xc - lado * q.metro + 'px', top: q.yc - (n === 2 && m === 'escuro' ? 0 : sobe) * q.metro + 'px' }); img.classList.toggle('apagada', fim ? n > 0 || m === 'claro' : n !== fotos.cena); img.classList.toggle('pisa', n === 2); img.classList.toggle('cheia', n === 3); if (n === 4) Object.assign(img.style, { transformOrigin: `${lado * q.metro}px ${sobe * q.metro}px`, transform: `rotate(${q.gira}deg)` });
   }
 }
 // as três faixas de tinta, cada uma com a foto da sua cor
 function tinge(qt, qs) {
-  const [lado] = FOTO['meu-lado'], larg = 2 * lado * F.m.metro, esq = vw * F.m.xc - larg / 2;
-  [[pintura.cor, -1e4, qt], [pintura.antes, qt, qs], [0, qs, 1e4]].forEach(([i, a, b], k) => { const img = fotos.seu[k], vale = b - a > 0.5 && a < vw; img.style.visibility = vale ? '' : 'hidden'; if (!vale) return; const src = fotoMeu(i); if (!img.src.endsWith(src)) img.src = src; img.style.clipPath = `inset(0 ${Math.max(0, esq + larg - b).toFixed(1)}px 0 ${Math.max(0, a - esq).toFixed(1)}px)`; });
+  const [lado] = FOTO['meu-lado'], larg = 2 * lado * F.m.metro, esq = vw * F.m.xc - larg / 2, come = G.vazio ? mix(linha.em(linha.x).x, vw, G.vazio) : -1e4;
+  [[pintura.cor, -1e4, qt], [pintura.antes, qt, qs], [0, qs, 1e4]].forEach(([i, de, b], k) => { const a = Math.max(de, come), img = fotos.seu[k], vale = b - a > 0.5 && a < vw; img.style.visibility = vale ? '' : 'hidden'; if (!vale) return; const src = fotoMeu(i); if (!img.src.endsWith(src)) img.src = src; img.style.clipPath = `inset(0 ${Math.max(0, esq + larg - b).toFixed(1)}px 0 ${Math.max(0, a - esq).toFixed(1)}px)`; });
 }
 function semPalco() { palco = null; pintura.fixo = true; raiz.classList.add('sem-3d'); $('#gl').remove(); fotos = ['claro', 'escuro'].flatMap((m) => [0, 1, 2, 3, 4, 5, ...(m === 'claro' ? [5, 5] : [])].map((n) => { const img = new Image(); img.className = 'reserva apagada'; img.alt = ''; $('.mundo.' + m).append(img); return [img, m, n]; })); fotos.seu = fotos.filter(([, m, n]) => m === 'claro' && n === 5).map(([i]) => i); mede(); return Promise.all(fotos.map(([i]) => i.decode().catch(() => 0))); }
 
