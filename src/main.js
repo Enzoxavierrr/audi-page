@@ -34,7 +34,7 @@ const pintura = new Pintura({ area: $('#meu'), pincel: $('#pincel'), roda: $('#r
 const bateria = new Bateria({ niveis: $$('.bateria i'), convite: $$('.fale, .copia'), reduzido });
 // os mundos: a mesma câmera, outra luz e outro material
 // todos partem da mesma pose: o que um mexe não sobra para o outro
-const G = { cam: 0, abre: 0, sobe: 1, vento: 0, tras: false, esterco: 0, cima: 0, entra: 0, luz: 0, painel: 0, pilar: 0, topo: 0, gira: 0, meu: 0, tinta: 0 };
+const G = { cam: 0, abre: 0, sobe: 1, vento: 0, tras: false, esterco: 0, cima: 0, entra: 0, luz: 0, painel: 0, pilar: 0, topo: 0, gira: 0, meu: 0, tinta: 0, vazio: 0, fim: 0 };
 const neutro = () => { const c = carro.root; c.scale.y = 1; c.rotation.y = c.position.y = 0; palco.scene.environmentRotation.z = 0; carro.asas(0); carro.esterca(G.esterco); carro.pilar(0); vento.veste(0); cabine.acende(0); prato.veste(0); palco.shadow.rotation.y = 0; carro.tinta(TINTAS[0]); };
 const solido = () => { carro.raio(false); carro.numero(27); motor.root.visible = false; neutro(); carro.asaVermelha(0); };
 const CLARO = { antes() { solido(); applyLook(olhar('claro'), olhar('claro'), 0, palco, ptr); carro.cru(0); } };
@@ -58,14 +58,15 @@ const dentro = (de, por, cru, cor) => ({ semReflexo: true, antes() {
 const PILOTO = dentro('reta', 'claroCima', 0, [0.047, 0.043, 0.043]), MAQUINA = dentro('escuroCima', 'escuroCima', 1, [0.925, 0.91, 0.886]);
 
 // na plataforma: o carbono de um lado, a tinta escolhida do outro, e os dois giram juntos. Fora da cena o carro volta à pose pelo caminho mais curto
-const gira = (cor) => { const a = pintura.viva ? pintura.ang : pintura.volta * G.meu; carro.root.rotation.y = palco.shadow.rotation.y = a; prato.veste(suave(fase(G.meu, 0.7, 1)) * (cor[0] > 0.5 ? 0.42 : 0.6), cor, a); };
-const CRUA = { semReflexo: true, antes() { solido(); applyLook('duplaEscura', 'meuEscura', G.meu, palco, ptr); carro.cru(1); carro.numero(G.meu > 0.8 ? 5 : 27); gira([0.925, 0.91, 0.886]); } };
+const gira = (cor) => { const a = pintura.viva ? pintura.ang : pintura.volta * G.meu * (1 - G.fim); carro.root.rotation.y = palco.shadow.rotation.y = a; prato.veste(suave(fase(G.meu, 0.7, 1)) * (1 - G.vazio) * (cor[0] > 0.5 ? 0.42 : 0.6), cor, a); };
+const CRUA = { get semReflexo() { return !G.fim; }, antes() { solido(); G.fim ? applyLook('meuEscura', emPe ? 'duplaEscura' : 'escuro', G.fim, palco, ptr) : applyLook('duplaEscura', 'meuEscura', G.meu, palco, ptr); carro.cru(1); carro.numero(G.meu > 0.8 ? 5 : 27); gira([0.925, 0.91, 0.886]); } };
 const PINTADA = TINTAS.map((t) => ({ semReflexo: true, antes() { solido(); applyLook('duplaClara', 'meuClara', G.meu, palco, ptr); carro.cru(0); carro.numero(5); carro.tinta(t); gira([0.047, 0.043, 0.043]); } }));
 
 // ---------------------------------------------------------------- medidas
 const frases = $$('.frase').map((f) => [...f.children]), nums = $$('.num'), pares = $$('.par'), notas = $$('.nota'), palavras = $$('.palavra').map((f) => [...f.children]), modos = $$('.modo'), titulos = $$('.titulo').map((f) => [...f.children]), valores = $$('.valor'), fatos = $$('.fato'), placas = $$('.placa'), fichas = $$('.ficha'), meus = $$('.seu').map((f) => [...f.children]), tons = $$('.tom'), paredes = $$('.parede'); let letra = null;
 // largura de cada pedaço a 100 px e a altura das maiúsculas, medidas uma vez
-function medeLetra() { const r = document.createRange(), w = (b) => { r.selectNodeContents(b); return r.getBoundingClientRect().width; }, fs = parseFloat(getComputedStyle(frases[0][0]).fontSize), c = document.createElement('canvas').getContext('2d'); c.font = '800 100px Zalando'; const m = c.measureText('M'); letra = { meio: (w(frases[0][0]) / fs) * 100, a: (w(frases[0][1]) / fs) * 100, alta: m.actualBoundingBoxAscent, sobe: 0 }; const d = c.measureText('M'), cx = d.fontBoundingBoxAscent, cd = d.fontBoundingBoxDescent; letra.sobe = (letra.alta / 2 - (cx - cd) / 2) / 100; const fn = parseFloat(getComputedStyle(nums[0]).fontSize); letra.num = nums.map((n) => ((n.firstElementChild.getBoundingClientRect().width + fn * 0.4) / fn) * 100); const fa = parseFloat(getComputedStyle(palavras[0][0]).fontSize); letra.pal = palavras.map((p) => p.map((b) => (w(b) / fa) * 100)); const ft = parseFloat(getComputedStyle(titulos[0][0]).fontSize); letra.tit = titulos.map((p) => p.map((b) => (w(b) / ft) * 100)); const fp = parseFloat(getComputedStyle(placas[0]).fontSize); letra.placa = placas.map((p) => (w(p) / fp) * 100); const fm = parseFloat(getComputedStyle(meus[0][0]).fontSize); letra.seu = [w(meus[0][0].children[0]), w(meus[0][0].children[1]), w(meus[0][1])].map((x) => (x / fm) * 100); }
+function medeLetra() { const r = document.createRange(), w = (b) => { r.selectNodeContents(b); return r.getBoundingClientRect().width; }, fs = parseFloat(getComputedStyle(frases[0][0]).fontSize), c = document.createElement('canvas').getContext('2d'); c.font = '800 100px Zalando'; const m = c.measureText('M'); letra = { meio: (w(frases[0][0]) / fs) * 100, a: (w(frases[0][1]) / fs) * 100, alta: m.actualBoundingBoxAscent, sobe: 0 }; const d = c.measureText('M'), cx = d.fontBoundingBoxAscent, cd = d.fontBoundingBoxDescent; letra.sobe = (letra.alta / 2 - (cx - cd) / 2) / 100; const fn = parseFloat(getComputedStyle(nums[0]).fontSize); letra.num = nums.map((n) => ((n.firstElementChild.getBoundingClientRect().width + fn * 0.4) / fn) * 100); const fa = parseFloat(getComputedStyle(palavras[0][0]).fontSize); letra.pal = palavras.map((p) => p.map((b) => (w(b) / fa) * 100)); const ft = parseFloat(getComputedStyle(titulos[0][0]).fontSize); letra.tit = titulos.map((p) => p.map((b) => (w(b) / ft) * 100)); const fp = parseFloat(getComputedStyle(placas[0]).fontSize); letra.placa = placas.map((p) => (w(p) / fp) * 100); const fm = parseFloat(getComputedStyle(meus[0][0]).fontSize); letra.voce = medeVoceLetra(w); letra.seu = [w(meus[0][0].children[0]), w(meus[0][0].children[1]), w(meus[0][1])].map((x) => (x / fm) * 100); }
+function medeVoceLetra(w) { const l = $$('.convite h2 span'), f = parseFloat(getComputedStyle(l[0]).fontSize); return l.map((b) => (w(b) / f) * 100); }
 // pousa um pedaço pelo centro das maiúsculas
 const pousa = (i, x, y, giro, fs) => frases.forEach((f) => { f[i].style.transform = `translate(${x.toFixed(2)}px,${y.toFixed(2)}px) rotate(${giro}deg) translate(-50%,-50%) translateY(${(fs * letra.sobe).toFixed(2)}px)`; });
 
@@ -95,7 +96,7 @@ function mede() {
   }
   // a câmera se afasta até um metro ocupar `metro` pixels no plano do alvo, e o quadro sobe ou desce até o alvo pousar em `yc`
   raiz.style.setProperty('--metro', cena.metro + 'px');
-  cena.dist = vh / (2 * Math.tan((cena.fov * Math.PI) / 360) * cena.metro); cena.oy = (cena.yc / vh) * 2 - 1; medeForca(m, dito); medeAsas(m); medeCabine(m); medePilotos(m); medeMeu(m); roteiro(); pousaReserva(); sujo = true;
+  cena.dist = vh / (2 * Math.tan((cena.fov * Math.PI) / 360) * cena.metro); cena.oy = (cena.yc / vh) * 2 - 1; medeForca(m, dito); medeAsas(m); medeCabine(m); medePilotos(m); medeMeu(m); medeVoce(m); roteiro(); pousaReserva(); sujo = true;
 }
 
 // Meio combustão, meio elétrico. A linha para onde a força se divide: 400 de 750 kW. No carro, esse ponto é a divisória entre o motor e a bateria
@@ -193,16 +194,31 @@ function medeMeu(m) {
   F.m.pincel = emPe ? yb - 128 : baixa ? yb : vh * 0.83; pintura.pincel.classList.toggle('curto', baixa); pintura.medidas({ w: vw, metro, todo: Math.max(0.05, 0.5 - (2.75 * metro) / vw) });
 }
 
+// A outra metade é você. No computador, a pose de frente da abertura, com meio carro. No celular a linha deita: o carro visto de cima, cortado ao meio, e o convite embaixo dela
+function medeVoce(m) {
+  const c = $('.convite'), css = (k, v) => c.style.setProperty(k, v), larg = Math.max(...letra.voce);
+  c.classList.toggle('curto', emPe && vh < 650); c.classList.toggle('baixo', !emPe && vh < 480);
+  if (emPe) {
+    const cabe = vh * (vh < 650 ? 0.7 : 0.62); let fs = Math.min(((vw - 2 * m) / larg) * 100, (vh * 0.086 * 100) / letra.alta); css('--fv', fs + 'px'); while (c.offsetHeight > cabe && fs > 24) css('--fv', (fs *= 0.96) + 'px');
+    // o bico só sobe até a altura do cabeçalho quando passa entre o nome e o botão de som
+    const y = vh - c.offsetHeight, metro = Math.max((y - 56) / 2.74, Math.min((y - 16) / 2.74, (vw / 2 - 105) / 0.98)); css('--yv', y + 'px'); F.v = { az: 0, el: 89.4, fov: 14, ty: 0.4, tz: 0, metro: Math.min(metro, (vw * 0.92) / 1.96), xc: 0.5, yc: y };
+  } else {
+    const chao = vh * 0.85; let fs = Math.min(((vw / 2 - m - 30) / larg) * 100, vh * 0.145); css('--yv', '0px'); css('--fv', fs + 'px'); const pe = c.lastElementChild; while (pe.offsetTop + pe.offsetHeight > vh - 26 && fs > 20) css('--fv', (fs *= 0.96) + 'px');
+    F.v = { az: 180, el: 2.6, fov: 14, ty: 0, tz: -1.5, metro: Math.min((vw / 2 - m) / 1.04, (chao - 62) / 1.32), xc: 0.5, yc: chao };
+  }
+}
+
 // ---------------------------------------------------------------- roteiro: a rolagem manda na câmera e na linha
 // T conta alturas de tela. 0 a 1: a linha varre tudo de claro e a câmera dá a volta. 1 a 1,9: ela volta como um scanner, e o que ela passa vira
 // raio X, com os números já entrando atrás. 1,7 a 2,3: ela para na divisória, a frase e o botão aparecem e o raio X segue sozinho pelo resto do carro.
 // 3 a 4,1: o carro volta a ser sólido, a câmera desce até o chão e a linha gira até virar o asfalto. 3,8 a 4,4: o reflexo sai de dentro dele.
 // 5,5 a 6,6: o reflexo volta para o chão, a câmera sobe e a linha gira até a espinha do carro. 6,5 a 7,3: mergulho por dentro do aro do halo até o banco.
 // 8,6 a 9,7: sai por onde entrou, girando com a linha presa à espinha do carro, até ele parar na diagonal.
-// 11,65 a 12,75: a linha se solta do carro e fica de pé, a câmera desce em volta dele. 12,75 a 13,2: a primeira tinta escorre da linha
+// 11,65 a 12,75: a linha se solta do carro e fica de pé, a câmera desce em volta dele. 12,75 a 13,2: a primeira tinta escorre da linha.
+// 14,7 a 15,1: a tinta escorre de novo e cobre a metade pintada do carro. 15 a 16: a câmera volta à frente dele, como na abertura, e do lado vazio entra o convite
 let T = 0, tt = 0, virou = false, frente = 1.04, frenteAlvo = 1.04, pronta = false;
 function roteiro() {
-  T = Math.max(0, scrollY) / vh; const t = (tt = reduzido ? (T < 0.5 ? 0 : T < 3.5 ? 3 : T < 6 ? 5 : T < 9 ? 8 : T < 12 ? 11 : 14) : T);
+  T = Math.max(0, scrollY) / vh; const t = (tt = reduzido ? (T < 0.5 ? 0 : T < 3.5 ? 3 : T < 6 ? 5 : T < 9 ? 8 : T < 12 ? 11 : T < 15 ? 14 : 16.4) : T);
   if (reduzido && virou !== t > 1) { virou = t > 1; G.tras = false; linha.deita(virou && emPe); linha.x = virou ? F.corte : linha.alvo; frente = linha.deitada ? 1.04 : -0.04; }
   if (!virou && t > 1 && linha.fora) { virou = true; linha.deita(emPe); frente = linha.x; } else if (virou && t <= 1 && linha.fora) { virou = false; linha.deita(false); linha.x = 1.04; }
   if (virou && linha.deitada !== emPe) { linha.deita(emPe); linha.x = F.corte; frente = emPe ? 1.04 : -0.04; }
@@ -214,10 +230,10 @@ function roteiro() {
   G.cam = suave(fase(t, 3.05, 4.1)); G.abre = suave(fase(t, 3.95, 4.35)) * (1 - suave(fase(t, 5.7, 6.1))); G.sobe = 1 - suave(fase(t, 3.75, 4.3)) * (1 - suave(fase(t, 5.5, 5.85))); G.vento = suave(fase(t, 4, 4.5)) * (1 - fase(t, 5.5, 5.75));
   G.cima = suave(fase(t, 5.8, 6.6)); G.entra = suave(fase(t, 6.45, 7.3)) * (1 - suave(fase(t, 8.6, 9.5))); G.luz = suave(fase(t, 6.8, 7.3)) * (1 - suave(fase(t, 8.65, 9.15))); G.painel = suave(fase(t, 6.95, 7.35)) * (1 - suave(fase(t, 8.75, 9.1))); G.pilar = suave(fase(t, 6.9, 7.3)) * (1 - suave(fase(t, 8.65, 9.05)));
   G.topo = suave(fase(t, 8.6, 9.7)); G.gira = F.g.gira * suave(fase(t, 8.7, 9.75)); if (virou && t > 4.6 && !linha.deitada) linha.guia = 0.5; // deitada, ela não mostra o x: é a hora de ir para o meio
-  G.meu = suave(fase(t, 11.65, 12.75)); G.tinta = suave(fase(t, 12.75, 13.2));
-  const vira = virou ? suave(fase(t, 3.15, 4.05)) : 0; linha.giro = vira * (linha.deitada ? 180 : 90) - 90 * G.cima + G.gira + (180 - F.g.gira) * suave(fase(t, 11.65, 12.6)); linha.pivo = vira ? mix(mix(mix(F.b.yc, F.c.yc, G.cam), mix(F.d.yc, F.g.yc, G.topo), G.cima), F.e.yc, G.entra) : null;
-  linha.ativa = pronta && t < 0.08; corpo.classList.toggle('c-meio', t < 0.1); corpo.classList.toggle('c-som', virou && t > 1.62); corpo.classList.toggle('c-forca', virou && t > 1.62 && t < 3.08); corpo.classList.toggle('c-botao', virou && t > 1.84 && t < 3.03); corpo.classList.toggle('c-asas', virou && t > 3.95 && t < 5.6); corpo.classList.toggle('c-volante', virou && t > 4.2 && t < 5.55); corpo.classList.toggle('c-mergulho', virou && t > 6.4 && t < 7.1); corpo.classList.toggle('c-sobe', virou && t > 8.62 && t < 9.4); corpo.classList.toggle('c-cabine', virou && t > 7.13 && t < 8.68); corpo.classList.toggle('c-pedal', virou && t > 7.25 && t < 8.62); corpo.classList.toggle('c-pilotos', virou && t > 9.45 && t < 11.68); corpo.classList.toggle('c-troca', virou && t > 9.6 && t < 11.62); corpo.classList.toggle('c-meu', virou && t > 12.45); corpo.classList.toggle('c-pinta', virou && t > 13.12);
-  $('#pega').tabIndex = linha.ativa ? 0 : -1; $('#volante').tabIndex = virou && t > 4.2 && t < 5.55 ? 0 : -1; escolha.el.tabIndex = virou && t > 9.6 && t < 11.62 ? 0 : -1; pintura.pincel.tabIndex = pintura.roda.tabIndex = virou && t > 13.12 ? 0 : -1; if (fotos && fotos.cena !== cenaFoto()) pousaReserva(); sujo = true;
+  G.meu = suave(fase(t, 11.65, 12.75)); G.tinta = suave(fase(t, 12.75, 13.2)); G.vazio = suave(fase(t, 14.7, 15.1)); G.fim = suave(fase(t, 15, 16));
+  const vira = virou ? suave(fase(t, 3.15, 4.05)) : 0; linha.giro = vira * (linha.deitada ? 180 : 90) - 90 * G.cima + G.gira + (180 - F.g.gira) * suave(fase(t, 11.65, 12.6)) + (linha.deitada ? 90 * suave(fase(t, 15.05, 15.9)) : 0); linha.pivo = vira ? mix(mix(mix(F.b.yc, F.c.yc, G.cam), mix(F.d.yc, F.g.yc, G.topo), G.cima), F.e.yc, G.entra) : null; if (G.fim) linha.pivo = mix(linha.pivo, F.v.yc, G.fim);
+  linha.ativa = pronta && t < 0.08; corpo.classList.toggle('c-meio', t < 0.1); corpo.classList.toggle('c-som', virou && t > 1.62); corpo.classList.toggle('c-forca', virou && t > 1.62 && t < 3.08); corpo.classList.toggle('c-botao', virou && t > 1.84 && t < 3.03); corpo.classList.toggle('c-asas', virou && t > 3.95 && t < 5.6); corpo.classList.toggle('c-volante', virou && t > 4.2 && t < 5.55); corpo.classList.toggle('c-mergulho', virou && t > 6.4 && t < 7.1); corpo.classList.toggle('c-sobe', virou && t > 8.62 && t < 9.4); corpo.classList.toggle('c-cabine', virou && t > 7.13 && t < 8.68); corpo.classList.toggle('c-pedal', virou && t > 7.25 && t < 8.62); corpo.classList.toggle('c-pilotos', virou && t > 9.45 && t < 11.68); corpo.classList.toggle('c-troca', virou && t > 9.6 && t < 11.62); corpo.classList.toggle('c-parede', virou && t > 12.45); corpo.classList.toggle('c-meu', virou && t > 12.45 && t < 14.72); corpo.classList.toggle('c-pinta', virou && t > 13.12 && t < 14.68); corpo.classList.toggle('c-voce', virou && t > 15.78);
+  $('#pega').tabIndex = linha.ativa ? 0 : -1; $('#volante').tabIndex = virou && t > 4.2 && t < 5.55 ? 0 : -1; escolha.el.tabIndex = virou && t > 9.6 && t < 11.62 ? 0 : -1; pintura.pincel.tabIndex = pintura.roda.tabIndex = virou && t > 13.12 && t < 14.68 ? 0 : -1; if (fotos && fotos.cena !== cenaFoto()) pousaReserva(); sujo = true;
 }
 const K = {}; const quadroDe = (a, b, k) => { for (const n in b) K[n] = n === 'metro' ? Math.exp(mix(Math.log(a[n]), Math.log(b[n]), k)) : mix(a[n], b[n], k); };
 
@@ -253,7 +269,7 @@ function anima(t) {
   lenis?.raf(t); if (virou !== tt > 1) roteiro(); // rolagem rápida: a troca de cena espera a linha sair da tela
   let mexe = linha.anda(dt); linha.desenha(); const q = frente; frente += (frenteAlvo - frente) * (reduzido ? 1 : 1 - Math.exp(-13 * dt)); if (Math.abs(frenteAlvo - frente) < 0.0004) frente = frenteAlvo; if (q !== frente) mexe = true;
   if (volante.anda(dt, virou && tt > 4.2 && tt < 5.55 && pronta)) { mexe = true; raiz.style.setProperty('--fecha', volante.fecha.toFixed(3)); } const naCena = virou && tt > 1.84 && tt < 3.03, aceso = forca.anda(dt, naCena && pronta); if (aceso || forca.pintou !== forca.f) { raiz.style.setProperty('--forca', forca.f.toFixed(3)); raiz.style.setProperty('--carga', forca.carga.toFixed(4)); forca.pintou = forca.f; mexe = true; }
-  if (escolha.anda(dt, virou && tt > 9.6 && tt < 11.62 && pronta)) { mexe = true; if (palco && escolha.passo) carro.gira(carro.angulo + dt * 26 * escolha.passo); } if (pintura.anda(dt, virou && tt > 13.12 && pronta)) mexe = true; linha.desvio = escolha.s * F.g.anda * G.topo + (0.5 - pintura.x) * vw * fase(G.meu, 0.9, 1);
+  if (escolha.anda(dt, virou && tt > 9.6 && tt < 11.62 && pronta)) { mexe = true; if (palco && escolha.passo) carro.gira(carro.angulo + dt * 26 * escolha.passo); } if (pintura.anda(dt, virou && tt > 13.12 && tt < 14.68 && pronta)) mexe = true; linha.desvio = escolha.s * F.g.anda * G.topo + (0.5 - pintura.x) * vw * fase(G.meu, 0.9, 1);
   const naCabine = virou && tt > 7.25 && tt < 8.62; if (pedal.anda(dt, naCabine && pronta) || cabine?.dito === '') {
     cabine?.anda(reduzido ? 0 : dt, pedal); mexe = true; if (!reduzido) valores[0].firstElementChild.firstElementChild.style.transform = `scale(${(1 + pedal.batida * 0.032).toFixed(4)})`; corpo.classList.toggle('c-corre', pedal.correndo && naCabine);
     [Math.round(pedal.bpm), Math.round(pedal.v)].forEach((n, i) => { const e = valores[i].querySelector('b'), um = n > 99 && n < 200; if (+e.dataset.n !== n) { e.dataset.n = n; e.firstElementChild.textContent = um ? '1' : ''; e.lastElementChild.textContent = um ? String(n).slice(1) : n; } });
@@ -266,7 +282,7 @@ function anima(t) {
   if (mexe) sujo = true; if (sujo) { sujo = false; parado = 0; desenha(); } else if (parado++ < 2) desenha(); // cena parada não gasta bateria
 }
 // a parede atrás do carro muda junto com ele, na mesma borda
-function pinta(qt, qs) { [[1, qt, pintura.cor], [0, qs, pintura.antes]].forEach(([i, q, cor]) => { const p = paredes[i]; p.style.transform = `translate3d(${(q - vw).toFixed(1)}px,0,0)`; if (p.cor !== cor) { p.cor = cor; p.style.backgroundColor = TINTAS[cor].fundo ?? '#dcd9d4'; } }); const y = F.m.pincel, { x } = linha.em(linha.x); pintura.pincel.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; }
+function pinta(qt, qs) { [[1, qt, pintura.cor], [0, qs, pintura.antes]].forEach(([i, q, cor]) => { const p = paredes[i]; p.style.transform = `translate3d(${Math.min(0, q - vw).toFixed(1)}px,0,0)`; if (p.cor !== cor) { p.cor = cor; p.style.backgroundColor = TINTAS[cor].fundo ?? '#dcd9d4'; } }); const y = F.m.pincel, { x } = linha.em(linha.x); pintura.pincel.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; }
 // até onde a tinta nova já escorreu e até onde vai a anterior; dali em diante é a pintura do R26
 function bordas(x) { const fim = vw * 1.02, qs = G.tinta < 1 ? mix(x, fim, G.tinta) : fim; return [Math.min(qs, mix(x, fim, pintura.frente)), qs, fim]; }
 function desenha() {
@@ -275,7 +291,7 @@ function desenha() {
   // no mergulho a câmera continua olhando para baixo até quase entrar: é por ali que ela passa sem encostar no carro
   // a mesma vista de cima pode ser um giro da câmera ou uma volta em torno do carro: troca-se um pelo outro lá no alto, e a descida já é em volta dele
   let rola = G.gira;
-  if (G.meu > 0) { quadroDe(F.g, F.m, G.meu); const k = fase(G.meu, 0, 0.15); K.az = F.g.gira * k + (F.m.az - F.g.gira) * G.meu; rola *= 1 - k; } else if (G.topo > 0) { quadroDe(F.d, F.g, G.topo); const de = { ...K }; if (G.entra > 0) { quadroDe(de, F.e, G.entra); K.el = mix(de.el, F.e.el, G.entra ** 4); } K.tz += 0.16 * escolha.passo; } else if (G.entra > 0) { quadroDe(F.d, F.e, G.entra); K.el = mix(F.d.el, F.e.el, G.entra ** 4); } else if (G.cima > 0) quadroDe(F.c, F.d, G.cima); else if (chao > 0) quadroDe(F.b, F.c, chao); else if (perto > 0) quadroDe(F.a, F.b, perto); else quadroDe({ ...cena, xc: 0.5 }, F.a, volta);
+  if (G.meu > 0) { quadroDe(F.g, F.m, G.meu); const k = fase(G.meu, 0, 0.15); K.az = F.g.gira * k + (F.m.az - F.g.gira) * G.meu; rola *= 1 - k; if (G.fim) quadroDe({ ...K }, F.v, G.fim); } else if (G.topo > 0) { quadroDe(F.d, F.g, G.topo); const de = { ...K }; if (G.entra > 0) { quadroDe(de, F.e, G.entra); K.el = mix(de.el, F.e.el, G.entra ** 4); } K.tz += 0.16 * escolha.passo; } else if (G.entra > 0) { quadroDe(F.d, F.e, G.entra); K.el = mix(F.d.el, F.e.el, G.entra ** 4); } else if (G.cima > 0) quadroDe(F.c, F.d, G.cima); else if (chao > 0) quadroDe(F.b, F.c, chao); else if (perto > 0) quadroDe(F.a, F.b, perto); else quadroDe({ ...cena, xc: 0.5 }, F.a, volta);
   const dist = vh / (2 * Math.tan((K.fov * Math.PI) / 360) * K.metro);
   Object.assign(r, { az: K.az, el: K.el + (1 - e) * (emPe ? -4 : 3), dist: dist * (1 + (1 - e) * 0.16), fov: K.fov, tx: 0, ty: K.ty, tz: K.tz, ox: 1 - 2 * K.xc, oy: (K.yc / vh) * 2 - 1, lock: 0, roll: rola });
   // no raio X o ponteiro gira um pouco o carro em volta da divisória: as linhas da frente e do fundo se separam
@@ -292,8 +308,8 @@ function desenha() {
     if (d ? q < 1 : q > 0) some ? poeMundo(CLARO) : poeMundo(CLARO, [Q, 1]); if (!junto && !some) poeMundo(RCLARO, [Q, -1], [L, 1]); if (!some) poeMundo(RESCURO, [L, -1]);
   } else if (G.meu > 0) {
     // da linha para a direita: a tinta nova, até onde ela já escorreu; a anterior; e, enquanto a rolagem ainda traz a primeira, a pintura do R26
-    const dePe = (x) => ({ x, y: vh / 2, ang: 180 }), [qt, qs, fim] = bordas(L.x); poeMundo(CRUA, [L, -1]); let de = [L, 1], onde = L.x;
-    for (const [ate, i] of [[qt, pintura.cor], [qs, pintura.antes], [fim, 0]]) { if (ate - onde < 0.5) continue; ate < vw ? poeMundo(PINTADA[i], de, [dePe(ate), -1]) : poeMundo(PINTADA[i], de); de = [dePe(ate), 1]; onde = ate; }
+    const dePe = (x) => ({ x, y: vh / 2, ang: 180 }), [qt, qs, fim] = bordas(L.x); poeMundo(CRUA, [L, -1]); let onde = G.vazio ? mix(L.x, fim, G.vazio) : L.x, de = G.vazio ? [dePe(onde), 1] : [L, 1];
+    for (const [ate, i] of [[qt, pintura.cor], [qs, pintura.antes], [fim, 0]]) { if (ate - onde < 0.5 || onde > vw) continue; ate < vw ? poeMundo(PINTADA[i], de, [dePe(ate), -1]) : poeMundo(PINTADA[i], de); de = [dePe(ate), 1]; onde = ate; }
     pinta(qt, qs);
   } else if (G.cima > 0) { poeMundo(PILOTO, [L, 1]); poeMundo(MAQUINA, [L, -1]); } else {
     const Q = linha.em(frente, 0, 0, null), cheio = d ? frente <= 0 : frente >= 1, reto = Math.abs(linha.giro - (d ? 180 : 90)) < 0.01, chaoTela = { x: vw / 2, y: K.yc, ang: 90 };
@@ -322,6 +338,12 @@ async function parte() {
   // com a cortina ainda fechada, a cena já fica rodando
   requestAnimationFrame(anima); let fim; const pronto = new Promise((r) => (fim = r));
   addEventListener('scroll', roteiro, { passive: true }); $('#som').addEventListener('click', () => { som.silencia(!som.mudo); corpo.classList.toggle('mudo', som.mudo); $('#som').setAttribute('aria-pressed', som.mudo); if (!som.mudo) som.acorda(); });
+  // quem chega ao convite pelo teclado ou pelo leitor de tela leva a página junto até o fim
+  $('.convite').addEventListener('focusin', () => { const y = raiz.scrollHeight - innerHeight; if (!pronta || corpo.classList.contains('c-voce')) return; lenis ? lenis.scrollTo(y, { immediate: true }) : scrollTo(0, y); });
+  const copia = $('.copia'), aviso = $('.aviso'); copia.addEventListener('click', async () => {
+    const email = $('.fale').href.slice(7).split('?')[0], diz = copia.lastElementChild; try { await navigator.clipboard.writeText(email); diz.textContent = 'E-mail copiado'; } catch { diz.textContent = email; } // sem permissão para copiar, o endereço aparece escrito
+    aviso.textContent = diz.textContent; copia.classList.add('copiou'); clearTimeout(copia.t); copia.t = setTimeout(() => { copia.classList.remove('copiou'); aviso.textContent = ''; }, 4000);
+  });
   addEventListener('resize', () => { clearTimeout(mede.t); mede.t = setTimeout(mede, 60); });
   if (!grosso) addEventListener('pointermove', (e) => { ptr.ax = (e.clientX / vw) * 2 - 1; ptr.ay = (e.clientY / vh) * 2 - 1; });
   larga($('.fio'), reduzido, () => { cena.abrindo = performance.now(); }).then(fim); await pronto;
