@@ -10,5 +10,8 @@ modelo-original/
 *.gltf
 # gerado por npm run build e npm run dev
 js/
+# gerado por npm run montar
+site/
+.antigos/
 # tudo o que sai do modelo também fica fora
 assets/model/
