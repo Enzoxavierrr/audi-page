@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "esbuild app=src/main.js bancada=src/bancada.js --bundle --format=iife --outdir=js --watch --servedir=. --serve=127.0.0.1:4326",
     "build": "esbuild src/main.js --bundle --minify --format=iife --target=chrome100,firefox100,safari15.4 --outfile=js/app.js",
+    "montar": "npm run build && node scripts/montar.mjs",
     "inspecionar": "node scripts/inspecionar.mjs",
     "preparar": "node scripts/preparar.mjs"
   },
