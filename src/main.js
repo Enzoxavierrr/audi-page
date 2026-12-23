@@ -15,6 +15,7 @@ import { Pedal } from './pedal.js';
 import { Escolha } from './escolha.js';
 import { Pintura, TINTAS } from './pintura.js';
 import { Prato } from './prato.js';
+import { Bateria } from './bateria.js';
 import { progresso, larga, espera, quadro, respira } from './luzes.js';
 
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)], raiz = document.documentElement, corpo = document.body;
@@ -30,6 +31,7 @@ const olhar = (n) => n + (emPe ? 'Cima' : '');
 const som = new Som(), forca = new Forca({ botao: $('#carga'), som, reduzido }), volante = new Volante({ el: $('#volante'), area: $('#asas'), som, reduzido }), pedal = new Pedal({ botao: $('#pedal'), area: $('#cabine'), som, reduzido });
 const escolha = new Escolha({ el: $('#troca'), area: $('#pilotos'), som, reduzido, lado: (x, y) => { const a = (F.g.gira * Math.PI) / 180; return (x - vw / 2) * Math.cos(a) + (y - F.g.yc) * Math.sin(a) > 0 ? -1 : 1; } });
 const pintura = new Pintura({ area: $('#meu'), pincel: $('#pincel'), roda: $('#roda'), lata: $('#latas'), som, reduzido });
+const bateria = new Bateria({ niveis: $$('.bateria i'), convite: $$('.fale, .copia'), reduzido });
 // os mundos: a mesma câmera, outra luz e outro material
 // todos partem da mesma pose: o que um mexe não sobra para o outro
 const G = { cam: 0, abre: 0, sobe: 1, vento: 0, tras: false, esterco: 0, cima: 0, entra: 0, luz: 0, painel: 0, pilar: 0, topo: 0, gira: 0, meu: 0, tinta: 0 };
@@ -67,6 +69,8 @@ function medeLetra() { const r = document.createRange(), w = (b) => { r.selectNo
 // pousa um pedaço pelo centro das maiúsculas
 const pousa = (i, x, y, giro, fs) => frases.forEach((f) => { f[i].style.transform = `translate(${x.toFixed(2)}px,${y.toFixed(2)}px) rotate(${giro}deg) translate(-50%,-50%) translateY(${(fs * letra.sobe).toFixed(2)}px)`; });
 
+// a bateria mora na beirada de baixo: tudo o que pousava ali sobe um pouco
+const FAIXA = 10;
 function mede() {
   vw = raiz.clientWidth; vh = $('#meio').offsetHeight || innerHeight; ch = Math.max(vh, $('#gl')?.offsetHeight ?? 0); emPe = vw / vh < 0.85; const m = parseFloat(getComputedStyle($('.marca')).left);
   raiz.classList.toggle('em-pe', emPe); linha.medidas(vw, vh, ch); palco?.resize(vw, ch, vh);
@@ -75,19 +79,19 @@ function mede() {
   linha.folga = emPe ? 0 : m + 16 + Math.max(...$$('.frente.claro .dito').map((d) => { const r = document.createRange(); r.selectNodeContents(d); return r.getBoundingClientRect().width; }));
   if (emPe) {
     // celular: carro visto de cima, em pé, e a frase em arco em volta dele: sobe pela esquerda, o A no topo, desce pela direita
-    base = vh - 20 - dito - 58; const alto = 58, borda = 12, vao = 12, cap = (s) => (vw - 1.92 * s) / 2 - borda - vao;
+    base = vh - 20 - FAIXA - dito - 58; const alto = 58, borda = 12, vao = 12, cap = (s) => (vw - 1.92 * s) / 2 - borda - vao;
     // o carro ocupa a altura toda; só cede se a coluna da frase ficar estreita demais
     let s = 0; for (let v = 40; v < 400; v += 1) { const c = clamp(cap(v), 0, vh * 0.16), t = alto + c + 12; if (cap(v) < Math.min(40, vw * 0.105) || base - t < 5.42 * v) break; s = v; fs = (c / letra.alta) * 100; topo = t; }
     fs = Math.min(fs, ((5.3 * s) / letra.meio) * 100); const c = (fs * letra.alta) / 100, meioY = (topo + base) / 2; cena.metro = s;
     raiz.style.setProperty('--fs', fs + 'px'); const col = borda + c / 2; pousa(0, col, meioY, -90, fs); pousa(1, vw / 2, alto + (topo - 12 - alto) / 2, 0, fs); pousa(2, vw - col, meioY, 90, fs);
-    Object.assign(cena, { az: 0, el: 89.6, fov: 14, ty: 0.4, tz: 0, yc: meioY }); raiz.style.setProperty('--dito', vh - 20 - dito + 'px'); raiz.style.setProperty('--pega', base + 30 - vh / 2 + 'px');
+    Object.assign(cena, { az: 0, el: 89.6, fov: 14, ty: 0.4, tz: 0, yc: meioY }); raiz.style.setProperty('--dito', vh - 20 - FAIXA - dito + 'px'); raiz.style.setProperty('--pega', base + 30 - vh / 2 + 'px');
   } else {
     const vao = 0.3; fs = ((vw - 2 * m) / (letra.meio * 2 + letra.a + vao * 200)) * 100; fs = Math.min(fs, vh * 0.3); const larg = (fs / 100) * (letra.meio * 2 + letra.a + vao * 200), cap = (fs * letra.alta) / 100;
     // o carro pousa embaixo e cresce até encostar na frase: a câmera do teto cobre só o pé do A
     const chao = vh * 0.85, y0 = Math.max(56, vh * 0.075), topoDo = (s) => { const d = vh / (2 * Math.tan((7 * Math.PI) / 180) * s), h = 1.15 * Math.cos(2.6 / 57.3) + 1.65 * Math.sin(2.6 / 57.3); return chao - h * s * (d / (d + 1.65)); };
     let s = (vw * 0.66) / 1.92; while (s > 60 && topoDo(s) - cap * 0.86 < y0) s *= 0.985; const y = topoDo(s) - cap * 0.86; cena.metro = s;
     raiz.style.setProperty('--fs', fs + 'px'); const w = (letra.meio * fs) / 100; pousa(0, vw / 2 - larg / 2 + w / 2, y + cap / 2, 0, fs); pousa(1, vw / 2, y + cap / 2, 0, fs); pousa(2, vw / 2 + larg / 2 - w / 2, y + cap / 2, 0, fs);
-    Object.assign(cena, { az: 180, el: 2.6, fov: 14, ty: 0, tz: -1.5, yc: chao }); raiz.style.setProperty('--dito', vh - 26 - dito + 'px'); raiz.style.setProperty('--pega', vh / 2 - 26 - dito / 2 + 'px');
+    Object.assign(cena, { az: 180, el: 2.6, fov: 14, ty: 0, tz: -1.5, yc: chao }); raiz.style.setProperty('--dito', vh - 26 - FAIXA - dito + 'px'); raiz.style.setProperty('--pega', vh / 2 - 26 - FAIXA - dito / 2 + 'px');
   }
   // a câmera se afasta até um metro ocupar `metro` pixels no plano do alvo, e o quadro sobe ou desce até o alvo pousar em `yc`
   raiz.style.setProperty('--metro', cena.metro + 'px');
@@ -103,19 +107,19 @@ function medeForca(m, dito) {
   const folga = (fs) => (0.5 - letra.sobe) * fs - (alta * fs) / 2; css('--bh', bh + 'px'); css('--tn', (0.5 - letra.sobe - alta / 2) * 0.85); if (!emPe) notas.forEach((n) => (n.style.transform = ''));
   if (emPe) {
     // celular: a linha deita. O carro continua visto de cima e em pé: bateria na metade de cima, motor na de baixo
-    corte = 1 - PARTE; fn = ((vw - 28) / Math.max(...letra.num)) * 100; const cap = fn * alta, y = corte * vh, s = Math.min(vw * 0.33, (vh - y - cap - bh - 44) / 1.6), xc = 0.62;
+    corte = 1 - PARTE; fn = ((vw - 28) / Math.max(...letra.num)) * 100; const cap = fn * alta, y = corte * vh, s = Math.min(vw * 0.33, (vh - y - cap - bh - 44 - FAIXA) / 1.6), xc = 0.62;
     F.a = { az: 0, el: 89.6, fov: 14, ty: 0.4, tz: 0, metro: cena.metro, xc: 0.5, yc: cena.yc }; F.b = { az: 0, el: 89.6, fov: 14, ty: 0.3, tz: DIVISA, metro: s, xc, yc: y };
     // o carro vai para a direita e abre uma coluna à esquerda: frase encostada na linha, legenda logo depois dela
     const col = vw * xc - 0.72 * s - m - 8; css('--col', col + 'px'); css('--fp', '20px'); const fp = clamp((col / Math.max(...pares.map((p) => p.offsetWidth))) * 20, 15, 30); css('--fp', fp + 'px'); const alt = pares[0].offsetHeight, nota = notas.map((n) => n.offsetHeight);
     poe(pares[0], m, y + 11); poe(notas[0], m, y + 11 + alt + 8); poe(pares[1], m, y - 9 - alt); poe(notas[1], m, y - 9 - alt - 8 - nota[1]);
-    const x = (i) => (vw - (letra.num[i] * fn) / 100) / 2 + 4; poe(nums[0], x(0), vh - bh - 44 - cap - folga(fn)); poe(nums[1], x(1), Math.max(56, Math.min(y - 1.5 * s - cap / 2, y - 9 - alt - 8 - nota[1] - 14 - cap)) - folga(fn));
-    poe(forca.botao, vw / 2, vh - bh / 2 - 18); poe($$('.brilho')[0], vw * xc, y + 0.4 * s); poe($$('.brilho')[1], vw * xc, y - 0.45 * s);
+    const x = (i) => (vw - (letra.num[i] * fn) / 100) / 2 + 4; poe(nums[0], x(0), vh - bh - 44 - FAIXA - cap - folga(fn)); poe(nums[1], x(1), Math.max(56, Math.min(y - 1.5 * s - cap / 2, y - 9 - alt - 8 - nota[1] - 14 - cap)) - folga(fn));
+    poe(forca.botao, vw / 2, vh - bh / 2 - 18 - FAIXA); poe($$('.brilho')[0], vw * xc, y + 0.4 * s); poe($$('.brilho')[1], vw * xc, y - 0.45 * s);
   } else {
-    corte = PARTE; const base = bh + 48, chao = Math.min(vh * 0.785, vh - base), fp = clamp(vw * 0.0235, 15, 44), px = vw * corte; let s = Math.min(vw * 0.2, vh * 0.36);
+    corte = PARTE; const base = bh + 48 + FAIXA, chao = Math.min(vh * 0.785, vh - base), fp = clamp(vw * 0.0235, 15, 44), px = vw * corte; let s = Math.min(vw * 0.2, vh * 0.36);
     fn = Math.min(((vw - px - m - 14) / letra.num[1]) * 100, ((px - m - 14) / letra.num[0]) * 100, vh * 0.34); let cap = fn * alta; const topo = Math.max(20, vh * 0.1), sobra = () => chao - 0.97 * s - cap - fp * 1.25 - vh * 0.036 - topo; while (sobra() < 0 && s > 60) { s *= 0.985; if (cap > vh * 0.16) { fn *= 0.99; cap = fn * alta; } }
     const yn = chao - 0.97 * s - cap, yp = yn - fp * 1.25 - vh * 0.036; F.a = { az: 90, el: 3, fov: 11, ty: 0, tz: 0, metro: Math.min((vw * 0.9) / 5.4, vh * 0.42), xc: 0.5, yc: vh * 0.7 }; F.b = { az: 90, el: 1.6, fov: 10, ty: 0, tz: DIVISA, metro: s, xc: corte, yc: chao };
     poe(nums[0], px / 2 + m / 2 - (letra.num[0] * fn) / 200, yn - folga(fn)); poe(nums[1], (px + vw - m) / 2 - (letra.num[1] * fn) / 200, yn - folga(fn));
-    css('--fp', fp + 'px'); pares.forEach((p, i) => poe(p, i ? px + fp * 0.5 : px - fp * 0.5 - p.offsetWidth, yp)); poe(forca.botao, px, vh - 22 - bh / 2);
+    css('--fp', fp + 'px'); pares.forEach((p, i) => poe(p, i ? px + fp * 0.5 : px - fp * 0.5 - p.offsetWidth, yp)); poe(forca.botao, px, vh - 22 - FAIXA - bh / 2);
     const z = (BAT.z0 + BAT.z1) / 2; poe($$('.brilho')[0], px - 0.35 * s, chao - 0.3 * s); poe($$('.brilho')[1], px + (DIVISA - z) * s, chao - 0.2 * s);
   }
   css('--fn', fn + 'px'); F.corte = corte; F.metro = F.b.metro;
@@ -123,7 +127,7 @@ function medeForca(m, dito) {
 
 // Meio reta, meio curva. A linha é o chão: os dois carros pisam nela, um de cada lado, e cada palavra fica atrás do seu
 function medeAsas(m) {
-  const alta = letra.alta / 100, cabeca = 56, rv = clamp(vh * 0.084, 48, 76), pe = rv + 20 + 16, vao = 0.3, folga = (fs) => (0.5 - letra.sobe) * fs - (alta * fs) / 2; raiz.style.setProperty('--rv', rv + 'px');
+  const alta = letra.alta / 100, cabeca = 56, rv = clamp(vh * 0.084, 48, 76), pe = rv + 20 + 16 + FAIXA, vao = 0.3, folga = (fs) => (0.5 - letra.sobe) * fs - (alta * fs) / 2; raiz.style.setProperty('--rv', rv + 'px');
   const util = (vh - cabeca - pe) / 2;
   if (emPe) {
     // celular: visto quase de trás, o carro enche a largura e a asa que abre fica de frente. A palavra vira duas linhas, cada uma na largura da tela
@@ -137,7 +141,7 @@ function medeAsas(m) {
     palavras.forEach((p, i) => { const f = fs[i], c = f * alta, x = (vw - (larg[i] * f) / 100) / 2, y = i ? chao + 1.0 * s : chao - 1.0 * s - c; p.forEach((b, j) => { b.style.fontSize = f + 'px'; poe(b, x + (j ? ((letra.pal[i][0] + vao * 100) * f) / 100 : 0), y - folga(f)); }); });
     poe(modos[0], m, chao - 18 - modos[0].offsetHeight); poe(modos[1], vw - m - modos[1].offsetWidth, chao + 18); F.c = { az: 50, el: 0, fov: 10, ty: 0, tz: 0, metro: s, xc: 0.515, yc: chao };
   }
-  poe(volante.el, vw / 2, vh - 20 - rv / 2);
+  poe(volante.el, vw / 2, vh - 20 - FAIXA - rv / 2);
 }
 
 // Meio piloto, meio máquina. As palavras ficam lá fora, na paisagem: aparecem pelas duas aberturas do halo
@@ -148,7 +152,7 @@ function medeCabine(m) {
   const coloca = (fs, y, xs) => titulos.forEach((t, i) => t.forEach((b, j) => { b.style.fontSize = fs + 'px'; poe(b, xs[i][j], y[j] - folga(fs)); })), dentroDe = (fv, l, y, xs) => valores.forEach((v, i) => { v.style.fontSize = fv + 'px'; v.style.width = l + 'px'; poe(v, xs[i], y - folga(fv)); });
   if (emPe) {
     // em pé: o título em cima do halo, os números na abertura dele, o volante e o pedal embaixo. Em tela curta tudo encolhe junto
-    const larg = meia - m - 10, fs = Math.min(...letra.tit.map((t) => (larg / Math.max(...t)) * 100)), c = fs * alta, topo = 70 + c * 2 + 24, base = hp + 104, k = Math.min(1, (vh - topo - base) / (1.266 * vw)), dist = 0.6, yc = topo + 0.776 * vw * k + (vh - topo - base - 1.266 * vw * k) * 0.45, metro = (vw * k * 0.98) / 0.38;
+    const larg = meia - m - 10, fs = Math.min(...letra.tit.map((t) => (larg / Math.max(...t)) * 100)), c = fs * alta, topo = 70 + c * 2 + 24, base = hp + 104 + FAIXA, k = Math.min(1, (vh - topo - base) / (1.266 * vw)), dist = 0.6, yc = topo + 0.776 * vw * k + (vh - topo - base - 1.266 * vw * k) * 0.45, metro = (vw * k * 0.98) / 0.38;
     F.e = { az: 0, el: 14, fov: (Math.atan(vh / (2 * dist * metro)) * 360) / Math.PI, ty: 0.7, tz: -0.42, metro, xc: 0.5, yc };
     coloca(fs, [70, 78 + c], [[m, m], [meia + 10, meia + 10]]); // na velocidade o ângulo abre e a janela encolhe: os números já nascem no lugar de quem está correndo
     const q = Math.tan((F.e.fov * Math.PI) / 360) / Math.tan(((F.e.fov + 6) * Math.PI) / 360), vao = meia - m - vw * 0.1 * k, fv = Math.min(vao / 2.64, (0.3 * vw * k * q - 38) / alta); dentroDe(fv, vao, yc - 0.366 * vw * k * q - (fv * alta + 20) / 2, [m, vw - m - vao]);
@@ -157,12 +161,12 @@ function medeCabine(m) {
     const vao = vh * 0.05, larg = meia - m - vao, junto = letra.tit.map((t) => t[0] + t[1] + 30), fs = Math.min(...junto.map((t) => (larg / t) * 100), vh * 0.115), y = vh * 0.262 - (fs * alta) / 2, xs = junto.map((w, i) => (i ? meia + vao : m) + (larg - (w * fs) / 100) / 2);
     coloca(fs, [y, y], xs.map((x, i) => [x, x + ((letra.tit[i][0] + 30) * fs) / 100])); const fv = Math.min((larg - 80) / 2.64, vh * 0.2); dentroDe(fv, larg, vh * 0.278 - (fv * alta) / 2, [m, meia + vao]);
   }
-  const alto = Math.max(...fatos.map((f) => f.offsetHeight)); poe(fatos[0], m, vh - (emPe ? 20 + hp + 26 : 26) - alto); poe(fatos[1], vw - m - fatos[1].offsetWidth, vh - (emPe ? 20 + hp + 26 : 26) - alto); poe(pedal.botao, meia, vh - 20 - hp / 2);
+  const alto = Math.max(...fatos.map((f) => f.offsetHeight)); poe(fatos[0], m, vh - FAIXA - (emPe ? 20 + hp + 26 : 26) - alto); poe(fatos[1], vw - m - fatos[1].offsetWidth, vh - FAIXA - (emPe ? 20 + hp + 26 : 26) - alto); poe(pedal.botao, meia, vh - 20 - FAIXA - hp / 2);
 }
 
 // Meio Brasil, meio Alemanha. O carro de cima, na diagonal, e a tela como uma carta de baralho: o que está num canto se repete no canto oposto
 function medePilotos(m) {
-  const alta = letra.alta / 100, folga = (fs) => (0.5 - letra.sobe) * fs - (alta * fs) / 2, graus = 180 / Math.PI, yt = vh - (emPe ? 38 : 46), pe = emPe ? 74 : Math.max(66, vh * 0.09) * 0.42, vao = emPe ? 16 : Math.max(14, vh * 0.03);
+  const alta = letra.alta / 100, folga = (fs) => (0.5 - letra.sobe) * fs - (alta * fs) / 2, graus = 180 / Math.PI, yt = vh - FAIXA - (emPe ? 38 : 46), pe = FAIXA + (emPe ? 74 : Math.max(66, vh * 0.09) * 0.42), vao = emPe ? 16 : Math.max(14, vh * 0.03);
   // a inclinação foge do nome da página, no canto de cima
   const gira = emPe ? 180 - Math.max(30, Math.atan(vw / 2 / (vh / 2 - 44)) * graus) : 90 + Math.max(33, Math.atan((vh / 2 - 28) / (vw / 2 - 190)) * graus), a = gira / graus, nx = Math.cos(a), ny = Math.sin(a);
   const yc = vh * (emPe ? 0.485 : 0.5), y5 = emPe ? 68 : Math.max(66, vh * 0.09), maior = emPe ? Math.min(((vw - 2 * m) * 68) / letra.placa[1], (vh * 0.13) / alta) : (vh * 0.27) / alta;
@@ -181,11 +185,11 @@ function medePilotos(m) {
 // Meio seu. As duas palavras se encontram na linha; no celular, uma embaixo da outra. O carro fica do tamanho que ainda gira inteiro na tela
 function medeMeu(m) {
   const alta = letra.alta / 100, folga = (fs) => (0.5 - letra.sobe) * fs - (alta * fs) / 2, [meio, todo, seu] = letra.seu, larga = Math.max(meio, todo), baixa = !emPe && vh < 480, me = Math.max(m, 32); let fs, y0, metro, yc, el;
-  if (emPe) { fs = Math.min(((vw - m - me) / larga) * 100, (vh * 0.112) / alta); y0 = 66; metro = Math.min((vw * 0.96) / 6.2, vh * 0.1); el = 29; yc = mix(y0 + fs * alta * 2 + 14, vh - 200, 0.56); }
+  if (emPe) { fs = Math.min(((vw - m - me) / larga) * 100, (vh * 0.112) / alta); y0 = 66; metro = Math.min((vw * 0.96) / 6.2, vh * 0.1); el = 29; yc = mix(y0 + fs * alta * 2 + 14, vh - 200 - FAIXA, 0.56); }
   else { fs = Math.min(((vw / 2 - m) / (larga + 12)) * 100, (vh * 0.3) / alta); y0 = Math.max(60, vh * 0.135); metro = baixa ? Math.min(vw * 0.1, vh * 0.23) : Math.min((vw * 0.8) / 5.9, vh * 0.265); el = 11; yc = vh * (baixa ? 0.58 : 0.6); }
   F.m = { az: 136, el, fov: 20, ty: 0.45, tz: 0, metro, xc: 0.5, yc }; const cap = fs * alta, vao = emPe ? 14 : fs * 0.12;
   meus.forEach(([a, b]) => { a.style.fontSize = b.style.fontSize = fs + 'px'; poe(a, emPe ? me - fs * 0.03 : vw / 2 - vao - a.offsetWidth, y0 - folga(fs)); poe(b, emPe ? me - fs * 0.03 : vw / 2 + vao, y0 + (emPe ? cap + vao : 0) - folga(fs)); });
-  const yb = vh - (emPe ? 42 : 48), lata = $('#latas'), yn = emPe ? yb - 56 : yb; poe(lata, vw - m - lata.offsetWidth, yb - lata.offsetHeight / 2); const xr = m + (baixa ? 56 : 24); poe(pintura.roda, xr, yn); $$('.gire').forEach((n) => poe(n, xr + 34, yn - n.offsetHeight / 2)); tons.forEach((n) => (baixa ? poe(n, vw - m - n.offsetWidth, yb - 34 - n.offsetHeight) : poe(n, vw - m - n.offsetWidth - (emPe ? 0 : lata.offsetWidth + 20), yn - n.offsetHeight / 2)));
+  const yb = vh - FAIXA - (emPe ? 42 : 48), lata = $('#latas'), yn = emPe ? yb - 56 : yb; poe(lata, vw - m - lata.offsetWidth, yb - lata.offsetHeight / 2); const xr = m + (baixa ? 56 : 24); poe(pintura.roda, xr, yn); $$('.gire').forEach((n) => poe(n, xr + 34, yn - n.offsetHeight / 2)); tons.forEach((n) => (baixa ? poe(n, vw - m - n.offsetWidth, yb - 34 - n.offsetHeight) : poe(n, vw - m - n.offsetWidth - (emPe ? 0 : lata.offsetWidth + 20), yn - n.offsetHeight / 2)));
   F.m.pincel = emPe ? yb - 128 : baixa ? yb : vh * 0.83; pintura.pincel.classList.toggle('curto', baixa); pintura.medidas({ w: vw, metro, todo: Math.max(0.05, 0.5 - (2.75 * metro) / vw) });
 }
 
@@ -254,6 +258,7 @@ function anima(t) {
     cabine?.anda(reduzido ? 0 : dt, pedal); mexe = true; if (!reduzido) valores[0].firstElementChild.firstElementChild.style.transform = `scale(${(1 + pedal.batida * 0.032).toFixed(4)})`; corpo.classList.toggle('c-corre', pedal.correndo && naCabine);
     [Math.round(pedal.bpm), Math.round(pedal.v)].forEach((n, i) => { const e = valores[i].querySelector('b'), um = n > 99 && n < 200; if (+e.dataset.n !== n) { e.dataset.n = n; e.firstElementChild.textContent = um ? '1' : ''; e.lastElementChild.textContent = um ? String(n).slice(1) : n; } });
   }
+  if (pronta) bateria.anda(dt, tt, virou && tt > 15.78, forca.carga);
   som.anda([forca.saida, pedal.saida, escolha.saida].reduce((a, b) => (b?.nivel > (a?.nivel ?? 0) ? b : a) ?? forca.saida));
   // o motor gira devagar enquanto a cena está na tela; com a força, tudo acelera
   if (palco && virou && (!reduzido || aceso) && (G.cima < 1 || pedal.v)) { const r = reduzido ? 0 : 1; if (r && G.cam > 0) { carro.gira(carro.angulo + dt * (22 * G.cam * (1 - G.cima) + pedal.v * 0.78)); vento.anda(dt); } motor.gira(motor.angulo + dt * r * (1.7 + 15 * forca.vel + 5 * forca.f)); RAIO.uFase.value = (RAIO.uFase.value + dt * r * (0.9 + 1.5 * forca.vel)) % 1; if (forca.vel && r) carro.gira(carro.angulo + dt * 26 * forca.vel); mexe = true; }
@@ -325,4 +330,4 @@ async function parte() {
 // a linha se mexe sozinha uma vez, para contar que dá para arrastar
 async function convida() { if (reduzido) return; await espera(900); for (const [x, ms] of [[0.43, 620], [0.56, 640], [0.5, 0]]) { if (linha.mexeu || T > 0.03 || corpo.classList.contains('pegando')) return; linha.vai(x); await espera(ms); } }
 parte();
-if (location.hostname === 'localhost') window.r26 = { monta, desenha, applyLook, get motor() { return motor; }, get T() { return T; }, get estado() { return { virou, frente, x: linha.x, guia: linha.guia, ...G }; }, forca, volante, pedal, escolha, pintura, get cabine() { return cabine; }, get vento() { return vento; }, G, som, F, RAIO, lenis, get palco() { return palco; }, get carro() { return carro; }, linha, cena, mede, pinta: (mundos) => { desenha(); window.r26.foto(mundos); }, foto: (mundos) => {  palco.render(mundos.map((m) => ({ mundo: { claro: CLARO, escuro: ESCURO, rclaro: RCLARO, rescuro: RESCURO, reta: RETA, curva: CURVA, piloto: PILOTO, maquina: MAQUINA, crua: CRUA, ...PINTADA }[m] }))); }, suja: () => (sujo = true), LOOKS, THREE };
+if (location.hostname === 'localhost') window.r26 = { monta, desenha, applyLook, get motor() { return motor; }, get T() { return T; }, get estado() { return { virou, frente, x: linha.x, guia: linha.guia, ...G }; }, forca, volante, pedal, escolha, pintura, bateria, get cabine() { return cabine; }, get vento() { return vento; }, G, som, F, RAIO, lenis, get palco() { return palco; }, get carro() { return carro; }, linha, cena, mede, pinta: (mundos) => { desenha(); window.r26.foto(mundos); }, foto: (mundos) => {  palco.render(mundos.map((m) => ({ mundo: { claro: CLARO, escuro: ESCURO, rclaro: RCLARO, rescuro: RESCURO, reta: RETA, curva: CURVA, piloto: PILOTO, maquina: MAQUINA, crua: CRUA, ...PINTADA }[m] }))); }, suja: () => (sujo = true), LOOKS, THREE };

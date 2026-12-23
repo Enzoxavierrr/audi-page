@@ -118,7 +118,7 @@ body:not(.c-cabine) .titulo span, .c-corre .titulo span { transform: translateY(
 .pedal .lado { color: var(--osso); } .pedal .esq { right: calc(var(--hp) * .25 + 18px); } .pedal .dir { left: calc(var(--hp) * .25 + 18px); }
 body:not(.c-pedal) .pedal { opacity: 0; visibility: hidden; transition: opacity .3s, visibility 0s .3s; }
 /* em pé, o cinto e as fivelas passam atrás do pedal: um escuro os afasta das letras */
-.em-pe .pedal::after { content: ''; position: absolute; z-index: -1; left: -50vw; width: 100vw; top: calc(var(--hp) / -2 - 26px); height: calc(var(--hp) + 48px); background: linear-gradient(transparent, rgb(5 5 5 / .92) 40px); pointer-events: none; }
+.em-pe .frente::before { content: ''; position: absolute; z-index: -1; left: 0; right: 0; top: calc(100vh - var(--hp) - 56px); top: calc(100svh - var(--hp) - 56px); height: calc(var(--hp) + 56px); background: linear-gradient(transparent, rgb(5 5 5 / .92) 40px); transition: opacity .4s; } body:not(.c-pedal) .frente::before { opacity: 0; }
 /* deitado, o halo cobre todo o alto da tela: o nome da página fica claro dos dois lados */
 html:not(.em-pe) .c-pedal .marca { color: var(--osso); } .marca { transition: color .3s, opacity .3s; } .em-pe .c-mergulho .marca { opacity: 0; }
 /* a linha acaba no pilar do halo: o fio some e o pilar fica */
@@ -169,6 +169,15 @@ body:not(.c-meu) .seu span { transform: translateY(-104%); } .c-meu.c-todo .seu 
 .em-pe .latas { width: calc(100vw - 2 * var(--m)); height: 54px; } .em-pe .latas label { flex: 1 1 0; } .em-pe .latas label:has(:checked) { flex: 1.9 1 0; }
 .em-pe :is(.pincel, .roda) .lado { font-size: .875rem; }
 body:not(.c-pinta) :is(.pincel, .roda, .latas) { opacity: 0; visibility: hidden; transition: opacity .3s, visibility 0s .3s; }
+
+/* rodapé: a bateria, da largura da tela. A moldura muda de tinta na linha, como o resto */
+.bateria { position: absolute; left: var(--m); right: calc(var(--m) + 5px); top: calc(100vh - 20px); top: calc(100svh - 20px); height: 12px; padding: 2.5px; border: 1.5px solid; }
+.bateria::after { content: ''; position: absolute; left: calc(100% + 1.5px); top: 1.5px; bottom: 1.5px; width: 3.5px; background: currentColor; }
+.bateria b { display: block; height: 100%; -webkit-mask: repeating-linear-gradient(90deg, #000 0 calc(2% - 2px), transparent 0 2%); mask: repeating-linear-gradient(90deg, #000 0 calc(2% - 2px), transparent 0 2%); } .em-pe .bateria b { -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 calc(4% - 2px), transparent 0 4%); mask-image: repeating-linear-gradient(90deg, #000 0 calc(4% - 2px), transparent 0 4%); }
+.bateria i { display: block; height: 100%; background: var(--vermelho); transform-origin: 0 0; transform: scaleX(0); }
+.bateria { transition: opacity .6s, color .3s, background-color .3s; } .c-cabine .bateria { color: var(--osso); }
+/* sobre as tintas o vermelho sozinho some: a carga corre num fundo de carbono, como na lata e no pincel */
+.c-meu .claro .bateria { background-color: var(--carbono); } .carregando .bateria { opacity: 0; }
 
 .som, .som-t { position: absolute; right: var(--m); top: 0; height: 56px; }
 .som { position: fixed; z-index: 13; width: 84px; margin-right: -12px; padding: 0; border: 0; background: none; cursor: pointer; outline: 0; -webkit-tap-highlight-color: transparent; } .som:focus-visible { outline: 2px solid var(--vermelho); outline-offset: -6px; }
