@@ -29,12 +29,16 @@
   <i class="brilho"></i>
   <div class="num"><span><b>400</b><small>kW</small></span></div>
   <div class="palavra"><b><span>MEIO</span></b><b><span>RETA</span></b></div>
+  <div class="titulo"><b><span>MEIO</span></b><b><span>PILOTO</span></b></div>
+  <div class="valor"><span><b><i></i><i>64</i></b><small>bpm</small></span></div>
 </div>
 <div class="mundo escuro" aria-hidden="true">
   <div class="frase"><b><span>MEIO</span></b><b><span>A</span></b><b><span>MEIO</span></b></div>
   <i class="brilho"></i>
   <div class="num"><span><b class="vazado">350</b><b class="cheio">350</b><small>kW</small></span></div>
   <div class="palavra"><b><span>MEIO</span></b><b><span>CURVA</span></b></div>
+  <div class="titulo"><b><span>MEIO</span></b><b><span>MÁQUINA</span></b></div>
+  <div class="valor"><span><b><i></i><i>0</i></b><small>km/h</small></span></div>
 </div>
 
 <canvas id="gl" aria-hidden="true"></canvas>
@@ -47,6 +51,7 @@
   <p class="par"><span>Meio combustão</span></p>
   <p class="nota">V6 turbo de&nbsp;1,6&nbsp;litro</p>
   <p class="modo">Asas abertas, menos&nbsp;arrasto</p>
+  <p class="fato">O coração chega a&nbsp;180&nbsp;batidas</p>
 </div>
 <div class="frente escuro" aria-hidden="true">
   <span class="marca">Audi R26</span>
@@ -56,6 +61,7 @@
   <p class="par"><span>meio elétrico</span></p>
   <p class="nota">Até 2025, eram&nbsp;120&nbsp;kW</p>
   <p class="modo">Asas fechadas, mais&nbsp;pressão</p>
+  <p class="fato">O carro emagreceu 32&nbsp;kg</p>
 </div>
 
 <main>
@@ -70,6 +76,10 @@
   <section id="asas">
     <h2 class="sr">Meio reta, meio curva</h2>
     <p class="sr">Em 2026 as asas se mexem. Na reta elas abrem e o carro corta o ar com menos arrasto. Na curva elas fecham e o vento prensa o carro no chão.</p>
+  </section>
+  <section id="cabine">
+    <h2 class="sr">Meio piloto, meio máquina</h2>
+    <p class="sr">Dentro do cockpit, o pilar do halo fica bem no meio da visão. Na corrida, o coração do piloto chega a 180 batidas por minuto. O peso mínimo do carro caiu de 800 para 768 kg em 2026.</p>
   </section>
 </main>
 
@@ -90,6 +100,10 @@
   <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12.5 40.5a20 20 0 1 1 23 0Z"/><path d="M5 22h38M24 24v16"/><circle cx="24" cy="23" r="6.5"/></svg>
   <span class="lado dir">para virar</span>
 </div>
+<!-- dentro do cockpit: o pedal do acelerador -->
+<button class="pedal" id="pedal" type="button" aria-label="Segure para acelerar">
+  <span class="lado esq">Segure</span><span class="chapa"></span><span class="lado dir">para acelerar</span>
+</button>
 <button class="som" id="som" type="button" aria-pressed="false" aria-label="Silenciar"></button>
 
 <script src="js/app.js" defer></script>
