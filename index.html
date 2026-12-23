@@ -25,6 +25,7 @@
 
 <!-- Dois mundos, um de cada lado da linha. O conteúdo é o mesmo nos dois, só a tinta muda. O texto de verdade está no <main>. -->
 <div class="mundo claro" aria-hidden="true">
+  <i class="parede"></i><i class="parede"></i>
   <div class="frase"><b><span>MEIO</span></b><b><span>A</span></b><b><span>MEIO</span></b></div>
   <i class="brilho"></i>
   <div class="num"><span><b>400</b><small>kW</small></span></div>
@@ -32,6 +33,7 @@
   <div class="titulo"><b><span>MEIO</span></b><b><span>PILOTO</span></b></div>
   <div class="valor"><span><b><i></i><i>64</i></b><small>bpm</small></span></div>
   <b class="placa"><span>5</span></b>
+  <div class="seu"><b><span>MEIO</span><span>TODO</span></b><b><span>SEU</span></b></div>
 </div>
 <div class="mundo escuro" aria-hidden="true">
   <div class="frase"><b><span>MEIO</span></b><b><span>A</span></b><b><span>MEIO</span></b></div>
@@ -41,6 +43,7 @@
   <div class="titulo"><b><span>MEIO</span></b><b><span>MÁQUINA</span></b></div>
   <div class="valor"><span><b><i></i><i>0</i></b><small>km/h</small></span></div>
   <b class="placa"><span>27</span></b>
+  <div class="seu"><b><span>MEIO</span><span>TODO</span></b><b><span>SEU</span></b></div>
 </div>
 
 <canvas id="gl" aria-hidden="true"></canvas>
@@ -59,6 +62,8 @@
     <p>Gabriel Bortoleto</p>
     <p class="pontos" data-n="15"><em><b>15</b> pontos</em><span><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></p>
   </div>
+  <p class="tom"><b><span>Azul Nogaro</span></b><i><span>pista na França</span></i></p>
+  <p class="gire">Gire o carro</p>
 </div>
 <div class="frente escuro" aria-hidden="true">
   <span class="marca">Audi R26</span>
@@ -74,6 +79,8 @@
     <p>Nico Hülkenberg</p>
     <p class="pontos" data-n="14"><em><b>14</b> pontos</em><span><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></p>
   </div>
+  <p class="tom"><b><span>Azul Nogaro</span></b><i><span>pista na França</span></i></p>
+  <p class="gire">Gire o carro</p>
 </div>
 
 <main>
@@ -96,6 +103,10 @@
   <section id="pilotos">
     <h2 class="sr">Meio Brasil, meio Alemanha</h2>
     <p class="sr">Na primeira temporada do Audi, o brasileiro Gabriel Bortoleto, carro 5, fez 15 pontos. O alemão Nico Hülkenberg, carro 27, fez 14.</p>
+  </section>
+  <section id="meu">
+    <h2 class="sr">Meio seu</h2>
+    <p class="sr">Escolha uma tinta, arraste a linha para pintar o carro e arraste o carro para girá-lo. As cores são da Audi e levam nomes de pistas: Nogaro, Imola, Kyalami, Goodwood e Suzuka.</p>
   </section>
 </main>
 
@@ -126,6 +137,12 @@
   <svg viewBox="0 0 60 40" aria-hidden="true"><clipPath id="bandeira"><path d="M0 0H60V40H0Z"/></clipPath><path d="M0 0H60V40H0Z"/><g clip-path="url(#bandeira)"><path d="M-60 -40L120 80H-60Z"/></g></svg>
   <span class="lado dir">um lado</span>
 </div>
+<!-- meio seu: a linha é o pincel, a plataforma gira e a lata guarda as tintas -->
+<div class="pincel" id="pincel" role="slider" tabindex="-1" aria-label="Linha que pinta o carro" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" aria-valuetext="50% pintado"><span class="lado esq">Arraste</span><i></i><span class="lado dir">para pintar</span></div>
+<div class="roda" id="roda" role="slider" tabindex="-1" aria-label="Girar o carro" aria-valuemin="-180" aria-valuemax="180" aria-valuenow="0" aria-valuetext="0 graus">
+  <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21"/><g><path d="M21.5 9h5l1.5 12v14h-8V21ZM15 12h4v6h-4ZM29 12h4v6h-4ZM14 29h5v8h-5ZM29 29h5v8h-5Z"/></g></svg>
+</div>
+<fieldset class="latas" id="latas"><legend class="sr">Cor da pintura</legend></fieldset>
 <button class="som" id="som" type="button" aria-pressed="false" aria-label="Silenciar"></button>
 
 <script src="js/app.js" defer></script>
