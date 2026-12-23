@@ -8,6 +8,7 @@ node_modules/
 modelo-original/
 *.glb
 *.gltf
-js/bancada.js
+# gerado por npm run build e npm run dev
+js/
 # tudo o que sai do modelo também fica fora
 assets/model/
