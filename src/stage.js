@@ -139,24 +139,30 @@ export class Stage {
     groups.forEach((l) => show(l, true)); was.forEach(([o, v]) => { o.visible = v; }); this.ready = true;
   }
 
-  // mundos: um ou mais, da esquerda para a direita, com um corte entre cada par. Cada um arruma luz, material e peças no próprio `antes`
-  render(mundos = UM, cortes = []) {
+  // lista: os mundos que dividem a tela, cada um { mundo, tampa }. O mundo arruma luz, material e peças no próprio `antes`.
+  // tampa: até dois cortes, [corte, lado], que escondem o que não é dele: lado 1 esconde a direita do corte, -1 a esquerda
+  render(lista = UM) {
     this.place(); const r = this.renderer, f = this.floor, u = this.mirror.material.uniforms, hide = this.noReflect || []; let refl = false;
-    const arruma = (m) => { m.antes?.(); Object.values(this.lights).forEach((l) => l.sync()); };
-    const lados = (flip, cam, antes) => { r.clear(); mundos.forEach((m, i) => { if (flip < 0 && m.semReflexo) return; arruma(m); antes(m); this.mask.visible = mundos.length > 1; if (this.mask.visible) { if (i) r.clearDepth(); this.#cover(0, cortes[i - 1], -1, flip); this.#cover(1, cortes[i], 1, flip); } r.render(this.scene, cam); }); };
+    const luzes = () => Object.values(this.lights).forEach((l) => l.sync());
+    const lados = (flip, cam, antes) => {
+      r.clear(); lista.forEach(({ mundo: m, tampa = [] }, i) => {
+        if (flip < 0 && m.semReflexo) return; if (i && tampa.length) r.clearDepth(); this.mask.visible = tampa.length > 0; for (const q of [0, 1]) this.#cover(q, tampa[q]?.[0], tampa[q]?.[1], flip);
+        m.antes?.(); luzes(); antes(m); r.render(this.scene, cam);
+      });
+    };
     r.autoClear = false;
-    if (this.withReflections && this.camera.position.y >= 0.03) for (const m of mundos) { if (m.semReflexo) continue; arruma(m); refl ||= f.reflect > 0.004; }
+    if (this.withReflections && this.camera.position.y >= 0.03) for (const { mundo: m } of lista) { if (m.semReflexo) continue; m.antes?.(); refl ||= f.reflect > 0.004; }
     if (refl) {
       this.#mirrorCamera(); const was = hide.map((o) => o.visible); this.mirror.visible = this.shadow.visible = false; hide.forEach((o) => (o.visible = false));
       r.setRenderTarget(this.rt); lados(-1, this.vcam, () => { U.uRefl.value = f.fade; }); r.setRenderTarget(null); U.uRefl.value = 0; this.shadow.visible = true; hide.forEach((o, i) => (o.visible = was[i]));
     }
     lados(1, this.camera, (m) => {
       u.k.value = refl && !m.semReflexo ? f.reflect : 0; u.b.value = f.blur; u.pool.value = f.pool; u.pc.value.copy(f.poolColor); u.c.value.copy(this.camera.position);
-      this.mirror.visible = u.k.value > 0 || f.pool > 0; this.shadow.material.uniforms.k.value = f.shadow;
+      this.mirror.visible = u.k.value > 0 || f.pool > 0; this.shadow.visible = f.shadow > 0.004; this.shadow.material.uniforms.k.value = f.shadow;
     });
     this.mask.visible = false;
   }
 }
-const UM = [{}];
+const UM = [{ mundo: {} }];
 const V3a = new THREE.Vector3(), V3b = new THREE.Vector3(), V3c = new THREE.Vector3(), M4a = new THREE.Matrix4();
 export { U };
