@@ -9,3 +9,5 @@ modelo-original/
 *.glb
 *.gltf
 js/bancada.js
+# tudo o que sai do modelo também fica fora
+assets/model/
