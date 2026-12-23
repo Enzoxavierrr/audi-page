@@ -6,6 +6,12 @@ import { studio } from './studio.js';
 import { pele, traco, quinas } from './raio.js';
 
 export const VERMELHO = '#e64500', TITANIO = '#b3b0ac';
+// o modelo veio com o 27. O 5 é desenhado aqui, com o mesmo traço grosso e as mesmas pontas retas
+function cinco() {
+  const c = document.createElement('canvas'); c.width = 384; c.height = 264; const x = c.getContext('2d'); x.fillRect(0, 0, 384, 264); x.fillStyle = '#fff';
+  x.fill(new Path2D('M124 13H272V60H168L165.5 91C175 88 186 87 197 87C250 87 287.5 120 287.5 170.5C287.5 221 247 256 190 256C161 256 134 249 112 237V188C135 202 161 209 190 209C221 209 240.5 195 240.5 170.5C240.5 146 224 134 197 134C168 134 140 143 113 158Z'));
+  const t = new THREE.CanvasTexture(c); t.flipY = false; t.anisotropy = 8; t.colorSpace = THREE.NoColorSpace; return t;
+}
 const textura = (nome, cor = false) => { const t = new THREE.TextureLoader().load(`assets/model/${nome}.webp`); t.flipY = false; t.anisotropy = 8; if (cor) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = cor ? THREE.SRGBColorSpace : THREE.NoColorSpace; return t; };
 
 const ESCURA = new THREE.Color(0x121213), VIVA = new THREE.Color(VERMELHO);
@@ -50,7 +56,7 @@ function materiais() {
   m.luz = std({ map: textura('luz', true), metalness: 0.2, roughness: 0.4 }, { key: 'fosco-mapa' });
   m.tela = std({ color: 0x030303, metalness: 0, roughness: 0.18 }); m.giros = std({ color: 0x0b0b0c, metalness: 0, roughness: 0.35 }); m.leds = std({ color: 0x141416, metalness: 0, roughness: 0.4 });
   const adesivo = (o, key) => { const a = std({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, metalness: 0, roughness: 0.4, ...o }, { key }); a.userData.adesivo = true; return a; };
-  m.aneis = adesivo({ color: VERMELHO, alphaMap: textura('aneis') }, 'adesivo'); m.aneisAsa = adesivo({ color: 0x0c0b0b, alphaMap: m.aneis.alphaMap }, 'adesivo'); m.numero = adesivo({ color: VERMELHO, alphaMap: textura('27') }, 'adesivo'); m.botoes = adesivo({ map: textura('botoes', true) }, 'adesivo-mapa');
+  m.aneis = adesivo({ color: VERMELHO, alphaMap: textura('aneis') }, 'adesivo'); m.aneisAsa = adesivo({ color: 0x0c0b0b, alphaMap: m.aneis.alphaMap }, 'adesivo'); m.numero = adesivo({ color: VERMELHO, alphaMap: textura('27') }, 'adesivo'); m.numero.userData.placas = { 27: m.numero.alphaMap, 5: cinco() }; m.botoes = adesivo({ map: textura('botoes', true) }, 'adesivo-mapa');
   const VIDRO = `vec3 e_=totalSpecular; float a_=clamp(opacity+max(e_.r,max(e_.g,e_.b))*.55,0.,1.); gl_FragColor=vec4(totalDiffuse*opacity+e_,a_);`;
   m.vidro = studio(new THREE.MeshPhysicalMaterial({ color: 0x0b0d0e, metalness: 0, roughness: 0, ior: 1.5, transparent: true, opacity: 0.3, depthWrite: false, premultipliedAlpha: true }), { key: 'vidro', output: VIDRO });
   return m;
@@ -91,6 +97,7 @@ export class Car {
   asaVermelha(k) { const on = k > 0.002; if (on) this.mat.asa.color.lerpColors(ESCURA, VIVA, k); if (on === this.asaCor || this.emRaio) return; this.asaCor = on; for (const [m, normal, cor] of this.moveis) m.material = on ? cor : normal; }
   // 0 pintado, 1 em carbono cru: a tinta some e fica a trama
   cru(k) { CRU.value = k; }
+  numero(n) { const m = this.mat.numero; m.alphaMap = m.userData.placas[n]; }
   // o pilar do halo aceso em vermelho: é nele que a linha termina
   pilar(k) { PILAR.value = k; }
   // prepara as linhas: as quinas saem de cada malha uma vez, e as rodas repetidas dividem as mesmas
