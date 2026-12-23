@@ -21,6 +21,11 @@ const off = (l) => [0, ...l.slice(1)];
 
 export const LOOKS = {
   light: BASE,
+  // abertura: o lado claro é um estúdio aberto; no escuro, só fios de luz desenham o carbono, e a linha vermelha também ilumina
+  claro: from({ top: L(4.4, [0, 3.4, -0.9], [1.0, 0, 0], [0, 0, 2.6], 0.5), front: L(1.7, [0, 1.7, -6.5], [2.4, 0, 0], [0, 0.5, 0], 0.3), env: [0.8, 0.16, 0.5, 2.6], floor: [0.95, 0.12, 2.4] }),
+  escuro: from({ top: L(7, [1.6, 3.0, -1.0], [0.6, 0, 0], [0, 0, 2.8], 0.3), left: off(BASE.left), right: L(11, [3.2, 1.3, -1.6], [0, 0.7, 0], [0, 0, 2.6], 0.25), front: L(4.2, [3.4, 1.9, -5.6], [1.2, 0, 0.6], [0, 0.7, 0], 0.4), back: L(9, [1.8, 2.6, 5], [2.2, 0, 0], [0, 0.35, 0], 0.2), line: L(8, [0, 2.4, -1.4], [0.02, 0, 0], [0, 0, 3.4], 0.006, [1, 0.09, 0]), env: [0.7, 0.2, 0.6, 1.2], floor: [0.95, 0.5, 1.7] }),
+  claroCima: from({ top: L(3.4, [-1.9, 3.6, -0.6], [0.55, 0, -0.12], [0.6, 0, 3.0], 0.35), env: [0.85, 0.12, 0.5, 4.2], floor: [0.95, 0, 2.4] }),
+  escuroCima: from({ top: L(8.5, [1.7, 3.4, -0.2], [0.5, 0, 0.1], [-0.5, 0, 3.2], 0.26), left: L(2.4, [-3.2, 1.6, 0], [0, 0.4, 0], [0, 0, 3.4], 0.2), right: L(9, [3.0, 1.6, 0], [0, 0.6, 0], [0, 0, 3.4], 0.22), front: off(BASE.front), back: off(BASE.back), line: L(7, [0, 2.6, 0], [0.02, 0, 0], [0, 0, 4.5], 0.006, [1, 0.09, 0]), env: [0.8, 0.22, 0.6, 2.4], floor: [0.95, 0, 1.7] }),
   // visto de cima: a luz principal desliza para o lado e vira um corte diagonal na pintura
   sky: from({ top: L(3.4, [1.9, 3.6, -0.6], [0.55, 0, 0.12], [-0.6, 0, 3.0], 0.35), left: L(2.6, [-3.6, 1.4, 0], [0.1, 0.3, 0], [0, 0, 3.2], 0.2), right: L(2.6, [3.6, 1.4, 0], [-0.1, 0.3, 0], [0, 0, 3.2], 0.2), env: [0.85, 0.12, 0.5, 4.2], floor: [0.95, 0, 2.4] }),
   // uma única linha de luz sobre o carro
