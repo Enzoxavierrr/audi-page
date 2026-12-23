@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Audi R26</title>
+<!-- recarregar sempre recomeça do zero -->
+<script>history.scrollRestoration = 'manual'; if (location.hash && (performance.getEntriesByType('navigation')[0] || {}).type === 'reload') history.replaceState(null, '', location.pathname + location.search);</script>
+<meta name="description" content="O Audi R26 em 3D, dividido ao meio: arraste a linha e troque titânio por carbono. Projeto de portfólio, sem vínculo com a Audi.">
+<meta name="theme-color" content="#0c0b0b">
+<link rel="icon" href="assets/img/icone-32.png" type="image/png" sizes="32x32">
+<link rel="icon" href="assets/img/icone-16.png" type="image/png" sizes="16x16">
+<link rel="icon" href="assets/img/icone-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="assets/img/icone-180.png">
+<link rel="preload" href="assets/fonts/zalando-expanded.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="carregando">
+
+<!-- carregamento: cinco luzes, e atrás delas a cortina preta em duas folhas -->
+<div class="largada" id="largada" role="status" aria-label="Carregando">
+  <i class="folha"></i><i class="folha"></i>
+  <div class="luzes" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+</div>
+
+<!-- Dois mundos, um de cada lado da linha. O conteúdo é o mesmo nos dois, só a tinta muda. O texto de verdade está no <main>. -->
+<div class="mundo claro" aria-hidden="true"><div class="frase"><b>MEIO</b><b>A</b><b>MEIO</b></div></div>
+<div class="mundo escuro" aria-hidden="true"><div class="frase"><b>MEIO</b><b>A</b><b>MEIO</b></div></div>
+
+<canvas id="gl" aria-hidden="true"></canvas>
+
+<div class="frente claro" aria-hidden="true">
+  <span class="marca">Audi R26</span>
+  <p class="dito a">O primeiro Audi da Fórmula 1</p>
+  <p class="dito b">tira quase metade da força da bateria.</p>
+</div>
+<div class="frente escuro" aria-hidden="true">
+  <span class="marca">Audi R26</span>
+  <p class="dito a">O primeiro Audi da Fórmula 1</p>
+  <p class="dito b">tira quase metade da força da bateria.</p>
+</div>
+
+<main>
+  <section id="meio">
+    <h1 class="sr">Audi R26: meio a meio</h1>
+    <p class="sr">O primeiro Audi da Fórmula 1 tira quase metade da força da bateria.</p>
+  </section>
+</main>
+
+<div class="linha" id="linha">
+  <i class="fio"></i>
+  <div class="pega" id="pega" role="slider" tabindex="0" aria-orientation="horizontal" aria-label="Linha que divide o carro" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" aria-valuetext="50% titânio, 50% carbono">
+    <span class="lado esq"><em>Arraste</em><em>Titânio</em></span><i></i><span class="lado dir"><em>a linha</em><em>Carbono</em></span>
+  </div>
+</div>
+
+<script src="js/app.js" defer></script>
+</body>
+</html>
