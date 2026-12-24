@@ -275,11 +275,19 @@ function tinge(qt, qs) {
 }
 function semPalco() { palco = null; pintura.fixo = true; raiz.classList.add('sem-3d'); $('#gl').remove(); fotos = ['claro', 'escuro'].flatMap((m) => [0, 1, 2, 3, 4, 5, ...(m === 'claro' ? [5, 5] : [])].map((n) => { const img = new Image(); img.className = 'reserva apagada'; img.alt = ''; $('.mundo.' + m).append(img); return [img, m, n]; })); fotos.seu = fotos.filter(([, m, n]) => m === 'claro' && n === 5).map(([i]) => i); mede(); return Promise.all(fotos.map(([i]) => i.decode().catch(() => 0))); }
 
-// mede a placa com a cortina ainda fechada e escolhe a nitidez que ela aguenta: nada muda de qualidade à vista de quem usa
-function afina() {
-  const gl = palco.renderer.getContext(), px = new Uint8Array(4), pinta = () => { sujo = true; desenha(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); };
-  const dprs = Math.min(devicePixelRatio || 1, palco.maxDpr), passos = [[2, true], [1.5, true], [1.5, false], [1.25, false], [1, false]].filter(([d], i) => !i || d <= dprs);
-  for (const [d, r] of passos) { palco.maxDpr = Math.min(d, palco.maxDpr); palco.withReflections = r; palco.resize(vw, ch, vh); pinta(); const t = performance.now(); for (let i = 0; i < 4; i++) pinta(); cena.custo = (performance.now() - t) / 4; if (cena.custo < 15) return; }
+// mede a placa com a cortina ainda fechada e escolhe a nitidez que ela aguenta: nada muda de qualidade à vista de quem usa.
+// Vale a cena mais pesada, não a abertura: a volta dos dois carros e o mergulho no cockpit custam bem mais
+const PESADAS = [0, 5, 6.9], FOLGA = 8, LIMITE = 14; // ms por quadro. Com folga sobra metade para o navegador e para o que mais estiver aberto
+async function afina() {
+  const gl = palco.renderer.getContext(), px = new Uint8Array(4), pinta = () => { const t = performance.now(); desenha(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return performance.now() - t; };
+  // vai até a cena, mede e volta para a abertura antes de soltar o quadro. A placa parada anda devagar: primeiro ela esquenta, e vale o melhor tempo.
+  // Em fatias curtas, para as luzes da largada não engasgarem
+  const custo = (t, ms) => { linha.x = 1.04; T = t; roteiro(); if (t > 1) linha.x = 0.5; const fim = performance.now() + ms; while (performance.now() < fim) pinta(); let q = 1e3; for (let i = 0; i < 4; i++) { const c = pinta(); q = Math.min(q, c); if (c > 40) break; } linha.x = 1.04; T = meta = 0; roteiro(); linha.x = linha.alvo; frente = frenteAlvo = 1.04; G.tras = false; sujo = true; return q; };
+  // o tempo cresce com o número de pixels: uma medida na nitidez cheia basta para saber as outras
+  const cheia = Math.min(devicePixelRatio || 1, palco.maxDpr); cena.custo = 0; for (const t of PESADAS) { let q = 1e3; for (let i = t ? 2 : 4; i--; ) { q = Math.min(q, custo(t, 30)); await respira(); } cena.custo = Math.max(cena.custo, q); }
+  const em = (d) => 1 + Math.max(0, cena.custo - 1) * (d / cheia) ** 2, niveis = [cheia, 1.75, 1.5, 1.25, 1].filter((d) => d <= cheia); let d = niveis.find((d) => em(d) <= FOLGA) ?? 1;
+  // abaixo de 1,5 a perda aparece: só quando a placa não daria conta nem do quadro inteiro
+  if (d < 1.5 && cheia >= 1.5 && em(1.5) <= LIMITE) d = 1.5; palco.withReflections = em(d) <= LIMITE; palco.maxDpr = d; palco.resize(vw, ch, vh); sujo = true;
 }
 
 // ---------------------------------------------------------------- quadro a quadro
@@ -353,7 +361,7 @@ async function parte() {
   try {
     palco = new Stage($('#gl'), { maxDpr: grosso ? 1.75 : 2 }); const glb = await baixa('assets/model/r26.glb', (v) => progresso(0.2 + 0.25 * v));
     carro = await loadCar(glb); await carro.linhas(respira); motor = new Motor(); palco.scene.add(carro.root, motor.root); await respira(); vento = new Vento(carro.root); cabine = new Cabine(carro); prato = new Prato(); palco.scene.add(prato.mesh); await respira(); mede(); RESCURO.antes(); await respira();
-    await palco.compile((p) => progresso(0.45 + 0.35 * p)); await palco.debut(respira); await quadro(); afina();
+    await palco.compile((p) => progresso(0.45 + 0.35 * p)); await palco.debut(respira); await quadro(); await afina();
   } catch (e) { console.warn('Sem 3D neste aparelho: a página segue com fotos.', e); await semPalco(); }
   som.prepara(); progresso(0.8); await quadro();
   // com a cortina ainda fechada, a cena já fica rodando
@@ -373,4 +381,4 @@ async function parte() {
 // a linha se mexe sozinha uma vez, para contar que dá para arrastar
 async function convida() { if (reduzido) return; await espera(900); for (const [x, ms] of [[0.43, 620], [0.56, 640], [0.5, 0]]) { if (linha.mexeu || T > 0.03 || corpo.classList.contains('pegando')) return; linha.vai(x); await espera(ms); } }
 parte();
-if (location.hostname === 'localhost') window.r26 = { monta, desenha, applyLook, get motor() { return motor; }, get T() { return T; }, get estado() { return { virou, frente, x: linha.x, guia: linha.guia, ...G }; }, forca, volante, pedal, escolha, pintura, bateria, get cabine() { return cabine; }, get vento() { return vento; }, G, som, F, RAIO, lenis, get palco() { return palco; }, get carro() { return carro; }, linha, cena, mede, pinta: (mundos) => { desenha(); window.r26.foto(mundos); }, foto: (mundos) => {  palco.render(mundos.map((m) => ({ mundo: { claro: CLARO, escuro: ESCURO, rclaro: RCLARO, rescuro: RESCURO, reta: RETA, curva: CURVA, piloto: PILOTO, maquina: MAQUINA, crua: CRUA, ...PINTADA }[m] }))); }, suja: () => (sujo = true), LOOKS, THREE };
+if (location.hostname === 'localhost') window.r26 = { get custo() { return cena.custo; }, monta, desenha, applyLook, get motor() { return motor; }, get T() { return T; }, get estado() { return { virou, frente, x: linha.x, guia: linha.guia, ...G }; }, forca, volante, pedal, escolha, pintura, bateria, get cabine() { return cabine; }, get vento() { return vento; }, G, som, F, RAIO, lenis, get palco() { return palco; }, get carro() { return carro; }, linha, cena, mede, pinta: (mundos) => { desenha(); window.r26.foto(mundos); }, foto: (mundos) => {  palco.render(mundos.map((m) => ({ mundo: { claro: CLARO, escuro: ESCURO, rclaro: RCLARO, rescuro: RESCURO, reta: RETA, curva: CURVA, piloto: PILOTO, maquina: MAQUINA, crua: CRUA, ...PINTADA }[m] }))); }, suja: () => (sujo = true), LOOKS, THREE };
