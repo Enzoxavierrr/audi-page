@@ -96,7 +96,7 @@ function mede() {
   }
   // a câmera se afasta até um metro ocupar `metro` pixels no plano do alvo, e o quadro sobe ou desce até o alvo pousar em `yc`
   raiz.style.setProperty('--metro', cena.metro + 'px');
-  cena.dist = vh / (2 * Math.tan((cena.fov * Math.PI) / 360) * cena.metro); cena.oy = (cena.yc / vh) * 2 - 1; medeForca(m, dito); medeAsas(m); medeCabine(m); medePilotos(m); medeMeu(m); medeVoce(m); roteiro(); pousaReserva(); sujo = true;
+  cena.dist = vh / (2 * Math.tan((cena.fov * Math.PI) / 360) * cena.metro); cena.oy = (cena.yc / vh) * 2 - 1; medeForca(m, dito); medeAsas(m); medeCabine(m); medePilotos(m); medeMeu(m); medeVoce(m); T = meta = ondeRola(); calma = true; roteiro(); pousaReserva(); sujo = true;
 }
 
 // Meio combustão, meio elétrico. A linha para onde a força se divide: 400 de 750 kW. No carro, esse ponto é a divisória entre o motor e a bateria
@@ -216,9 +216,29 @@ function medeVoce(m) {
 // 8,6 a 9,7: sai por onde entrou, girando com a linha presa à espinha do carro, até ele parar na diagonal.
 // 11,65 a 12,75: a linha se solta do carro e fica de pé, a câmera desce em volta dele. 12,75 a 13,2: a primeira tinta escorre da linha.
 // 14,7 a 15,1: a tinta escorre de novo e cobre a metade pintada do carro. 15 a 16: a câmera volta à frente dele, como na abertura, e do lado vazio entra o convite
-let T = 0, tt = 0, virou = false, frente = 1.04, frenteAlvo = 1.04, pronta = false;
+// T segue a rolagem, mas com limite: numa rolagem brusca as cenas passavam em dois ou três quadros, claro e escuro trocavam de lado e a tela piscava.
+// Onde nada se move ele corre, então o atraso quase não aparece. Um salto de verdade (barra de rolagem, tecla End) vai direto.
+// O terceiro número freia a entrada e a saída do cockpit. Com pressa os textos nem entram: só o carro conta a história, e eles voltam quando a rolagem acalma
+const PASSAGENS = [[0, 2.35], [3, 4.5], [5.5, 6.3], [6.3, 7.35, 0.62], [8.6, 9.3, 0.62], [9.3, 9.8], [11.62, 13.3], [14.65, 16.05]], RITMO = 3.2;
+let T = 0, meta = 0, tt = 0, calma = true, virou = false, frente = 1.04, frenteAlvo = 1.04, pronta = false;
+const ondeRola = () => Math.max(0, scrollY) / vh;
+// salto de uma ponta à outra é corte seco: o texto da cena que ficou para trás some junto com ela
+let corte = 0; const corta = () => { document.body.style.setProperty('--some', '0s'); clearTimeout(corte); corte = setTimeout(() => document.body.style.removeProperty('--some'), 150); };
+function segue(dt) {
+  const novo = ondeRola(), salto = Math.abs(novo - meta) > 1.2; meta = novo; if (T === meta) return;
+  if (salto) corta();
+  if (salto || reduzido) T = meta; else {
+    const s = Math.sign(meta - T), v = RITMO * clamp(Math.abs(meta - T) / 4, 1, 1.7);
+    for (let resta = dt, i = 0; i < 4 && resta > 1e-6 && T !== meta; i++) {
+      const passa = PASSAGENS.find(([a, b]) => (s > 0 ? T >= a && T < b : T > a && T <= b)), bordas = PASSAGENS.flat().filter((b) => (b - T) * s > 0);
+      const fim = bordas.length ? (s > 0 ? Math.min(...bordas) : Math.max(...bordas)) : meta, ate = s > 0 ? Math.min(meta, fim) : Math.max(meta, fim), vel = passa ? v * (passa[2] ?? 1) : v * 3, falta = Math.abs(ate - T), anda = vel * resta;
+      if (anda >= falta) { T = ate; resta -= falta / vel; } else { T += s * anda; resta = 0; }
+    }
+  }
+  const atraso = Math.abs(meta - T); calma = atraso < (calma ? 1.6 : 0.7); roteiro();
+}
 function roteiro() {
-  T = Math.max(0, scrollY) / vh; const t = (tt = reduzido ? (T < 0.5 ? 0 : T < 3.5 ? 3 : T < 6 ? 5 : T < 9 ? 8 : T < 12 ? 11 : T < 15 ? 14 : 16.4) : T);
+  const t = (tt = reduzido ? (T < 0.5 ? 0 : T < 3.5 ? 3 : T < 6 ? 5 : T < 9 ? 8 : T < 12 ? 11 : T < 15 ? 14 : 16.4) : T);
   if (reduzido && virou !== t > 1) { virou = t > 1; G.tras = false; linha.deita(virou && emPe); linha.x = virou ? F.corte : linha.alvo; frente = linha.deitada ? 1.04 : -0.04; }
   if (!virou && t > 1 && linha.fora) { virou = true; linha.deita(emPe); frente = linha.x; } else if (virou && t <= 1 && linha.fora) { virou = false; linha.deita(false); linha.x = 1.04; }
   if (virou && linha.deitada !== emPe) { linha.deita(emPe); linha.x = F.corte; frente = emPe ? 1.04 : -0.04; }
@@ -232,7 +252,7 @@ function roteiro() {
   G.topo = suave(fase(t, 8.6, 9.7)); G.gira = F.g.gira * suave(fase(t, 8.7, 9.75)); if (virou && t > 4.6 && !linha.deitada) linha.guia = 0.5; // deitada, ela não mostra o x: é a hora de ir para o meio
   G.meu = suave(fase(t, 11.65, 12.75)); G.tinta = suave(fase(t, 12.75, 13.2)); G.vazio = suave(fase(t, 14.7, 15.1)); G.fim = suave(fase(t, 15, 16));
   const vira = virou ? suave(fase(t, 3.15, 4.05)) : 0; linha.giro = vira * (linha.deitada ? 180 : 90) - 90 * G.cima + G.gira + (180 - F.g.gira) * suave(fase(t, 11.65, 12.6)) + (linha.deitada ? 90 * suave(fase(t, 15.05, 15.9)) : 0); linha.pivo = vira ? mix(mix(mix(F.b.yc, F.c.yc, G.cam), mix(F.d.yc, F.g.yc, G.topo), G.cima), F.e.yc, G.entra) : null; if (G.fim) linha.pivo = mix(linha.pivo, F.v.yc, G.fim);
-  linha.ativa = pronta && t < 0.08; corpo.classList.toggle('c-meio', t < 0.1); corpo.classList.toggle('c-som', virou && t > 1.62); corpo.classList.toggle('c-forca', virou && t > 1.62 && t < 3.08); corpo.classList.toggle('c-botao', virou && t > 1.84 && t < 3.03); corpo.classList.toggle('c-asas', virou && t > 3.95 && t < 5.6); corpo.classList.toggle('c-volante', virou && t > 4.2 && t < 5.55); corpo.classList.toggle('c-mergulho', virou && t > 6.4 && t < 7.1); corpo.classList.toggle('c-sobe', virou && t > 8.62 && t < 9.4); corpo.classList.toggle('c-cabine', virou && t > 7.13 && t < 8.68); corpo.classList.toggle('c-pedal', virou && t > 7.25 && t < 8.62); corpo.classList.toggle('c-pilotos', virou && t > 9.45 && t < 11.68); corpo.classList.toggle('c-troca', virou && t > 9.6 && t < 11.62); corpo.classList.toggle('c-parede', virou && t > 12.45); corpo.classList.toggle('c-meu', virou && t > 12.45 && t < 14.72); corpo.classList.toggle('c-pinta', virou && t > 13.12 && t < 14.68); corpo.classList.toggle('c-voce', virou && t > 15.78);
+  linha.ativa = pronta && t < 0.08; corpo.classList.toggle('c-meio', t < 0.1); corpo.classList.toggle('c-som', virou && t > 1.62); corpo.classList.toggle('c-forca', calma && virou && t > 1.62 && t < 3.08); corpo.classList.toggle('c-botao', calma && virou && t > 1.84 && t < 3.03); corpo.classList.toggle('c-asas', calma && virou && t > 3.95 && t < 5.6); corpo.classList.toggle('c-volante', calma && virou && t > 4.2 && t < 5.55); corpo.classList.toggle('c-mergulho', virou && t > 6.4 && t < 7.1); corpo.classList.toggle('c-sobe', virou && t > 8.62 && t < 9.4); corpo.classList.toggle('c-cabine', calma && virou && t > 7.13 && t < 8.68); corpo.classList.toggle('c-pedal', calma && virou && t > 7.25 && t < 8.62); corpo.classList.toggle('c-pilotos', calma && virou && t > 9.45 && t < 11.68); corpo.classList.toggle('c-troca', calma && virou && t > 9.6 && t < 11.62); corpo.classList.toggle('c-parede', virou && t > 12.45); corpo.classList.toggle('c-meu', calma && virou && t > 12.45 && t < 14.72); corpo.classList.toggle('c-pinta', calma && virou && t > 13.12 && t < 14.68); corpo.classList.toggle('c-voce', calma && virou && t > 15.78);
   $('#pega').tabIndex = linha.ativa ? 0 : -1; $('#volante').tabIndex = virou && t > 4.2 && t < 5.55 ? 0 : -1; escolha.el.tabIndex = virou && t > 9.6 && t < 11.62 ? 0 : -1; pintura.pincel.tabIndex = pintura.roda.tabIndex = virou && t > 13.12 && t < 14.68 ? 0 : -1; if (fotos && fotos.cena !== cenaFoto()) pousaReserva(); sujo = true;
 }
 const K = {}; const quadroDe = (a, b, k) => { for (const n in b) K[n] = n === 'metro' ? Math.exp(mix(Math.log(a[n]), Math.log(b[n]), k)) : mix(a[n], b[n], k); };
@@ -267,7 +287,7 @@ let antes = performance.now(), parado = 0;
 function anima(t) {
   const dt = Math.min(0.05, (t - antes) / 1000); antes = t; requestAnimationFrame(anima);
   if (cena.abrindo && cena.abre < 1) { cena.abre = clamp((t - cena.abrindo) / 2200); sujo = true; }
-  lenis?.raf(t); if (virou !== tt > 1) roteiro(); // rolagem rápida: a troca de cena espera a linha sair da tela
+  lenis?.raf(t); segue(dt); if (virou !== tt > 1) roteiro(); // rolagem rápida: a troca de cena espera a linha sair da tela
   let mexe = linha.anda(dt); linha.desenha(); const q = frente; frente += (frenteAlvo - frente) * (reduzido ? 1 : 1 - Math.exp(-13 * dt)); if (Math.abs(frenteAlvo - frente) < 0.0004) frente = frenteAlvo; if (q !== frente) mexe = true;
   if (volante.anda(dt, virou && tt > 4.2 && tt < 5.55 && pronta)) { mexe = true; raiz.style.setProperty('--fecha', volante.fecha.toFixed(3)); } const naCena = virou && tt > 1.84 && tt < 3.03, aceso = forca.anda(dt, naCena && pronta); if (aceso || forca.pintou !== forca.f) { raiz.style.setProperty('--forca', forca.f.toFixed(3)); raiz.style.setProperty('--carga', forca.carga.toFixed(4)); forca.pintou = forca.f; mexe = true; }
   if (escolha.anda(dt, virou && tt > 9.6 && tt < 11.62 && pronta)) { mexe = true; if (palco && escolha.passo) carro.gira(carro.angulo + dt * 26 * escolha.passo); } if (pintura.anda(dt, virou && tt > 13.12 && tt < 14.68 && pronta)) mexe = true; linha.desvio = escolha.s * F.g.anda * G.topo + (0.5 - pintura.x) * vw * fase(G.meu, 0.9, 1);
@@ -338,7 +358,7 @@ async function parte() {
   som.prepara(); progresso(0.8); await quadro();
   // com a cortina ainda fechada, a cena já fica rodando
   requestAnimationFrame(anima); let fim; const pronto = new Promise((r) => (fim = r));
-  addEventListener('scroll', roteiro, { passive: true }); $('#som').addEventListener('click', () => { som.silencia(!som.mudo); corpo.classList.toggle('mudo', som.mudo); $('#som').setAttribute('aria-pressed', som.mudo); if (!som.mudo) som.acorda(); });
+  $('#som').addEventListener('click', () => { som.silencia(!som.mudo); corpo.classList.toggle('mudo', som.mudo); $('#som').setAttribute('aria-pressed', som.mudo); if (!som.mudo) som.acorda(); });
   // quem chega ao convite pelo teclado ou pelo leitor de tela leva a página junto até o fim
   $('.convite').addEventListener('focusin', () => { const y = raiz.scrollHeight - innerHeight; if (!pronta || corpo.classList.contains('c-voce')) return; lenis ? lenis.scrollTo(y, { immediate: true }) : scrollTo(0, y); });
   const copia = $('.copia'), aviso = $('.aviso'); copia.addEventListener('click', async () => {
@@ -348,7 +368,7 @@ async function parte() {
   addEventListener('resize', () => { clearTimeout(mede.t); mede.t = setTimeout(mede, 60); });
   if (!grosso) addEventListener('pointermove', (e) => { ptr.ax = (e.clientX / vw) * 2 - 1; ptr.ay = (e.clientY / vh) * 2 - 1; });
   larga($('.fio'), reduzido, () => { cena.abrindo = performance.now(); }).then(fim); await pronto;
-  corpo.classList.remove('carregando'); pronta = true; lenis?.start(); roteiro(); convida();
+  corpo.classList.remove('carregando'); pronta = true; lenis?.start(); T = meta = ondeRola(); calma = true; roteiro(); convida();
 }
 // a linha se mexe sozinha uma vez, para contar que dá para arrastar
 async function convida() { if (reduzido) return; await espera(900); for (const [x, ms] of [[0.43, 620], [0.56, 640], [0.5, 0]]) { if (linha.mexeu || T > 0.03 || corpo.classList.contains('pegando')) return; linha.vai(x); await espera(ms); } }

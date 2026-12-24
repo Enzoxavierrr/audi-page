@@ -151,6 +151,8 @@ body:not(.c-troca) .troca { opacity: 0; visibility: hidden; transition: opacity 
 
 /* meio seu ------------------------------------------------------------- */
 .parede { position: absolute; inset: 0; background: linear-gradient(transparent 58%, rgb(12 11 11 / .07)); transform: translateX(-100%); } body:not(.c-parede) .parede { visibility: hidden; }
+/* o que sai de cena sai depressa: numa rolagem rápida a frase antiga ainda estava por cima da cena seguinte */
+body:not(.c-meio) .frase span, body:not(.c-forca) .num > span, body:not(.c-botao) .par span, body:not(.c-asas) .palavra span, body:not(.c-cabine) .titulo span, body:not(.c-pilotos) .placa span, body:not(.c-meu) .seu span { transition-duration: var(--some, .38s) !important; transition-delay: 0s !important; }
 .seu b { position: absolute; left: 0; top: 0; display: grid; font-size: 15vw; line-height: 1; font-weight: 800; letter-spacing: -.015em; white-space: nowrap; overflow: hidden; overflow: clip; -webkit-user-select: none; user-select: none; }
 .seu span { grid-area: 1 / 1; transition: transform .9s var(--sai); } .seu b + b span { transition-delay: .06s; } html:not(.em-pe) .seu b:first-child { text-align: right; }
 .seu span + span { transform: translateY(104%); }
@@ -191,7 +193,7 @@ body:not(.c-pinta) :is(.pincel, .roda, .latas) { opacity: 0; visibility: hidden;
 .convite :is(a, button):focus-visible { outline: 2px solid var(--carbono); outline-offset: 4px; }
 .convite footer { margin-top: auto; max-width: 58ch; font-size: .78rem; line-height: 1.5; }
 .chama, .convite footer { transition: opacity .6s .35s; }
-body:not(.c-voce) .convite { pointer-events: none; } body:not(.c-voce) .convite b span { transform: translateX(-104%); transition-duration: .5s; transition-delay: 0s; } body:not(.c-voce) :is(.chama, .convite footer) { opacity: 0; transition: opacity .25s; }
+body:not(.c-voce) .convite { pointer-events: none; } body:not(.c-voce) .convite b span { transform: translateX(-104%); transition-duration: var(--some, .5s); transition-delay: 0s; } body:not(.c-voce) :is(.chama, .convite footer) { opacity: 0; transition: opacity var(--some, .25s); }
 .em-pe .convite { left: 0; top: var(--yv, 50vh); width: 100%; height: auto; padding: 20px var(--m) 32px; } .em-pe .chama { margin-top: 14px; gap: 10px; } .em-pe .fale { height: 54px; gap: 14px; padding: 0 16px 0 18px; } .em-pe .botoes { column-gap: 18px; } .em-pe .convite footer { margin-top: 10px; font-size: .72rem; line-height: 1.45; }
 .em-pe:root body:not(.c-voce) .convite b span { transform: translateY(-104%); }
 .convite:is(.curto, .baixo) .chama > p:first-child { display: none; } .convite.curto { padding-top: 16px; } .em-pe .convite.curto .chama { gap: 4px; margin-top: 10px; } .em-pe .convite.curto footer { margin-top: 4px; }
